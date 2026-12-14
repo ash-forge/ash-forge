@@ -73,7 +73,8 @@ public static class TestRunner
         Assert(ForgeCatalog.FindById("vocal-forge") != null, "Missing vocal-forge");
         Assert(ForgeCatalog.FindById("diffusion-forge") != null, "Missing diffusion-forge");
         Assert(ForgeCatalog.FindById("lora-forge") != null, "Missing lora-forge");
-        Assert(ForgeCatalog.FindById("model-studio-ide") != null, "Missing model-studio-ide");
+        Assert(ForgeCatalog.FindById("mind-forge") != null, "Missing mind-forge");
+        Assert(ForgeCatalog.FindById("model-studio-ide")?.Id == "mind-forge", "Legacy model-studio-ide alias failed");
 
         Assert(ForgeCatalog.IsNewerVersion("v0.2.9", "v0.3.0"), "Expected v0.3.0 > v0.2.9");
         Assert(!ForgeCatalog.IsNewerVersion("v0.3.0", "0.3.0"), "Expected v0.3.0 == 0.3.0");

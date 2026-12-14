@@ -86,31 +86,40 @@ public static class ForgeCatalog
             Tags: ["Kohya .safetensors", "Image + Video", "WPF + Web UI", "CUDA / TPU"]),
 
         new ForgeAppDefinition(
-            Id: "model-studio-ide",
-            Name: "ModelStudio IDE",
-            Tagline: "400GB Zero-Copy Visual LLM Studio",
-            Description: "Flagship Ash Forge visual LLM studio & from-scratch model creator. Opens 400+ GB GGUF, SafeTensors, and ONNX checkpoints in <309ms via zero-copy MemoryMappedFile with precision quantization, SLERP model merging, Jinja2 template editing, and direct Ollama/HF publishing.",
+            Id: "mind-forge",
+            Name: "Mind Forge",
+            Tagline: "LLM & Universal Weights Foundry",
+            Description: "Flagship Ash Forge LLM creation studio & 400 GB zero-copy weights foundry (formerly ModelStudio IDE). Opens 400+ GB GGUF, SafeTensors, and ONNX checkpoints in <309ms via zero-copy MemoryMappedFile with from-scratch LLM creation, precision quantization, SLERP model merging, Jinja2 template editing, and direct Haven/Ollama/HF export.",
             Category: "LLM Foundry",
-            Icon: "🔬",
+            Icon: "🧠",
             AccentHex: "#34D399",
-            GitHubRepo: "ash-forge/model-studio-ide",
+            GitHubRepo: "ash-forge/mind-forge",
             License: "MIT",
-            DesktopExeWindows: "ModelStudio.App.exe",
-            WebExeWindows: "ModelStudio.Core.exe",
-            WebExeLinux: "ModelStudio.Core",
+            DesktopExeWindows: "MindForge.exe",
+            WebExeWindows: "mind-forge.exe",
+            WebExeLinux: "mind-forge",
             WebServeArgsTemplate: "",
             DefaultWebPort: 18920,
             HealthPath: "/api/health",
             SupportsDesktop: true,
             SupportsWeb: false,
-            WindowsAssetPatterns: ["ModelStudio-IDE-*-win-x64-Portable.zip", "*win-x64*Portable*.zip", "*win-x64*.zip"],
-            LinuxAssetPatterns: ["*linux-x64*.tar.gz", "*linux-x64*.zip"],
+            WindowsAssetPatterns: ["MindForge-*-win-x64*.zip", "ModelStudio-IDE-*-win-x64-Portable.zip", "*win-x64*Portable*.zip", "*win-x64*.zip"],
+            LinuxAssetPatterns: ["MindForge-*-linux-x64*.zip", "*linux-x64*.tar.gz", "*linux-x64*.zip"],
             WebsiteUrl: "https://ash-forge.com/#studios",
-            Tags: ["400GB Zero-Copy", "SLERP & Quant", "GGUF / ONNX", "MIT"])
+            Tags: ["LLM Foundry", "400GB Zero-Copy", "SLERP & Quant", "GGUF / ONNX", "MIT"])
     ];
 
-    public static ForgeAppDefinition? FindById(string appId) =>
-        DefaultApps.FirstOrDefault(a => a.Id.Equals(appId?.Trim(), StringComparison.OrdinalIgnoreCase));
+    public static string NormalizeStudioId(string? appId)
+    {
+        string id = (appId ?? "").Trim();
+        return id.Equals("model-studio-ide", StringComparison.OrdinalIgnoreCase) ? "mind-forge" : id;
+    }
+
+    public static ForgeAppDefinition? FindById(string appId)
+    {
+        string normalized = NormalizeStudioId(appId);
+        return DefaultApps.FirstOrDefault(a => a.Id.Equals(normalized, StringComparison.OrdinalIgnoreCase));
+    }
 
     public static GitHubReleaseAsset? PickPlatformAsset(ForgeAppDefinition app, GitHubReleaseInfo? release)
     {

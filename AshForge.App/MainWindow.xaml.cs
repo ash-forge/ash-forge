@@ -1087,7 +1087,7 @@ public partial class MainWindow : Window
 
         var c = _havenStatus.DeployedCountsByModality;
         int g(string k) => c.TryGetValue(k, out var v) ? v : 0;
-        HavenCountsText.Text = $"In Haven Vault -> 🎙️ Voices: {g("voice")}  ·  🔥 Diffusion: {g("diffusion")}  ·  🧪 LoRAs: {g("lora")}  ·  🔬 LLMs: {g("llm")}  ·  🎵 Music: {g("music")}  ·  🎬 Video: {g("video")}";
+        HavenCountsText.Text = $"In Haven Vault -> 🎙️ Voices: {g("voice")}  ·  🔥 Diffusion: {g("diffusion")}  ·  🧪 LoRAs: {g("lora")}  ·  🧠 LLMs: {g("llm")}  ·  🎵 Music: {g("music")}  ·  🎬 Video: {g("video")}";
 
         WeightsHeaderCountText.Text = $"DISCOVERED FORGED WEIGHTS ({_forgedWeights.Count}) · ZERO-COPY HEADER INSPECTED";
         WeightsListPanel.Children.Clear();
@@ -1106,7 +1106,7 @@ public partial class MainWindow : Window
             es.Children.Add(new TextBlock { Text = "No forged .gguf or .safetensors weights found in Ash Forge workspaces yet.", FontSize = 14, FontWeight = FontWeights.Bold, Foreground = Brushes.White, Margin = new Thickness(0, 0, 0, 5) });
             es.Children.Add(new TextBlock
             {
-                Text = $"Export a model from Vocal Forge, Diffusion Forge, LoRA Forge, or ModelStudio IDE into '{_orchestrator.Installer.WorkspacesDir}' — or click '🚀 Deploy Any Weight File...' above to inspect & send any weight file straight to Haven!",
+                Text = $"Export a model from Mind Forge, Vocal Forge, Diffusion Forge, or LoRA Forge into '{_orchestrator.Installer.WorkspacesDir}' — or click '🚀 Deploy Any Weight File...' above to inspect & send any weight file straight to Haven!",
                 FontSize = 12, Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184)), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12)
             });
             var row = new StackPanel { Orientation = Orientation.Horizontal };
@@ -1137,7 +1137,7 @@ public partial class MainWindow : Window
 
             var left = new StackPanel { MaxWidth = 610 };
             var topLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 3) };
-            string icon = w.Modality switch { "voice" => "🎙️", "diffusion" => "🔥", "lora" => "🧪", "music" => "🎵", "video" => "🎬", _ => "🔬" };
+            string icon = w.Modality switch { "voice" => "🎙️", "diffusion" => "🔥", "lora" => "🧪", "music" => "🎵", "video" => "🎬", _ => "🧠" };
             topLine.Children.Add(new TextBlock { Text = $"{icon} {w.FileName}", FontSize = 13.5, FontWeight = FontWeights.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center });
             topLine.Children.Add(new Border
             {

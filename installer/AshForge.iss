@@ -50,7 +50,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Messages]
 BeveledLabel=Ash Forge | Barrer Software (ash-forge.com)
 WelcomeLabel1=Welcome to [name] Setup
-WelcomeLabel2=This will install [name/ver] by Barrer Software on your computer.%n%nAsh Forge is the unified, zero-NuGet .NET 10 Application Orchestrator and Update Manager for the Ash Forge Creation Studios (Vocal Forge, Diffusion Forge, LoRA Forge, ModelStudio IDE, and future studios via live catalog.json).%n%nDownload, SHA-256 verify, update, and run any Forge studio as Desktop, Web, or Both — with zero Python or .NET runtime installation required.
+WelcomeLabel2=This will install [name/ver] by Barrer Software on your computer.%n%nAsh Forge is the unified, zero-NuGet .NET 10 Application Orchestrator, First-Time Builder Playbook, and Haven Bridge for the Ash Forge Creation Studios (Mind Forge, Vocal Forge, Diffusion Forge, LoRA Forge, Musical Forge & Video Forge via live catalog.json).%n%nDownload, SHA-256 verify, update, and run any Forge studio as Desktop, Web, or Both — with zero Python or .NET runtime installation required.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked

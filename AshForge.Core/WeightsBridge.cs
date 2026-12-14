@@ -46,7 +46,7 @@ public static class WeightsBridge
             "diffusion" or "image" or "diffusion-forge" or "dit" => "diffusion",
             "music" or "musical" or "musical-forge" or "audio" => "music",
             "video" or "video-forge" or "motion" => "video",
-            "llm" or "text" or "model-studio-ide" => "llm",
+            "llm" or "text" or "mind-forge" or "model-studio-ide" => "llm",
             _ => "llm"
         };
     }
@@ -520,7 +520,7 @@ public static class WeightsBridge
             "diffusion-forge" => "diffusion",
             "musical-forge" => "music",
             "video-forge" => "video",
-            "model-studio-ide" => "llm",
+            "mind-forge" or "model-studio-ide" => "llm",
             _ => "llm"
         };
     }
@@ -533,7 +533,7 @@ public static class WeightsBridge
         if (lower.Contains("vocal-forge")) return "vocal-forge";
         if (lower.Contains("diffusion-forge")) return "diffusion-forge";
         if (lower.Contains("lora-forge")) return "lora-forge";
-        if (lower.Contains("model-studio-ide")) return "model-studio-ide";
+        if (lower.Contains("mind-forge") || lower.Contains("model-studio-ide")) return "mind-forge";
         if (lower.Contains("musical-forge")) return "musical-forge";
         if (lower.Contains("video-forge")) return "video-forge";
         return hint ?? "local";

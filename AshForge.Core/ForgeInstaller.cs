@@ -490,18 +490,26 @@ public sealed class ForgeInstaller
         string? desktopExe = isWin ? FindFile(app.DesktopExeWindows) : null;
         string? webExe = isWin ? FindFile(app.WebExeWindows) : FindFile(app.WebExeLinux);
 
-        // Fallback for portable single-exe naming variants (e.g., ModelStudio-IDE-*-Portable.exe)
+        // Fallback for portable single-exe naming variants & Mind Forge / legacy ModelStudio IDE v2.0.0 binaries
         if (isWin && desktopExe == null && app.SupportsDesktop)
         {
             try
             {
                 string stem = Path.GetFileNameWithoutExtension(app.DesktopExeWindows).Split('.')[0];
-                desktopExe = Directory.EnumerateFiles(installDir, $"{stem}*.exe", new EnumerationOptions
+                string[] fallbackGlobs = app.Id.Equals("mind-forge", StringComparison.OrdinalIgnoreCase)
+                    ? [$"{stem}*.exe", "ModelStudio.App.exe", "ModelStudio*.exe"]
+                    : [$"{stem}*.exe"];
+
+                foreach (string glob in fallbackGlobs)
                 {
-                    RecurseSubdirectories = true,
-                    MaxRecursionDepth = 2,
-                    MatchCasing = MatchCasing.CaseInsensitive
-                }).FirstOrDefault(p => !p.Equals(webExe, StringComparison.OrdinalIgnoreCase));
+                    desktopExe = Directory.EnumerateFiles(installDir, glob, new EnumerationOptions
+                    {
+                        RecurseSubdirectories = true,
+                        MaxRecursionDepth = 2,
+                        MatchCasing = MatchCasing.CaseInsensitive
+                    }).FirstOrDefault(p => !p.Equals(webExe, StringComparison.OrdinalIgnoreCase));
+                    if (desktopExe != null) break;
+                }
             }
             catch { }
         }

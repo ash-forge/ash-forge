@@ -355,18 +355,18 @@
         document.getElementById('haven-open-ui').href = h.ServerUrl || 'http://127.0.0.1:18799';
         const c = h.DeployedCountsByModality || {};
         document.getElementById('haven-counts-line').textContent =
-          `In Haven Vault → 🎙️ Voices: ${c.voice||0} · 🔥 Diffusion: ${c.diffusion||0} · 🧪 LoRAs: ${c.lora||0} · 🔬 LLMs: ${c.llm||0} · 🎵 Music: ${c.music||0} · 🎬 Video: ${c.video||0}`;
+          `In Haven Vault → 🎙️ Voices: ${c.voice||0} · 🔥 Diffusion: ${c.diffusion||0} · 🧪 LoRAs: ${c.lora||0} · 🧠 LLMs: ${c.llm||0} · 🎵 Music: ${c.music||0} · 🎬 Video: ${c.video||0}`;
       }
       document.getElementById('weights-count-kicker').textContent = `Discovered Forged Weights (${list.length}) · Zero-Copy Header Inspected`;
       const box = document.getElementById('weights-list');
       if (list.length === 0) {
         box.innerHTML = `<div class="card" style="gap:.5rem;">
           <strong>No forged .gguf or .safetensors weights found in workspaces yet.</strong>
-          <p class="desc">Build and export your first model in Vocal Forge, Diffusion Forge, LoRA Forge, or ModelStudio IDE — or run <code>ash-forge deploy &lt;file&gt;</code> from CLI to send any existing weights file straight into Haven.</p>
+          <p class="desc">Build and export your first model in Mind Forge, Vocal Forge, Diffusion Forge, or LoRA Forge — or run <code>ash-forge deploy &lt;file&gt;</code> from CLI to send any existing weights file straight into Haven.</p>
         </div>`;
         return;
       }
-      const icons = { voice:'🎙️', diffusion:'🔥', lora:'🧪', music:'🎵', video:'🎬', llm:'🔬' };
+      const icons = { voice:'🎙️', diffusion:'🔥', lora:'🧪', music:'🎵', video:'🎬', llm:'🧠' };
       box.innerHTML = list.map(w => `
         <article class="card" style="padding:1rem 1.2rem;border-color:${w.DeployedInHaven ? 'rgba(16,185,129,.45)' : 'var(--border)'};">
           <div class="card-hdr" style="align-items:center;">

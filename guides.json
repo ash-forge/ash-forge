@@ -246,19 +246,19 @@
           "howForgePreventsIt": "Ash Forge guides you to LoRA Forge for tiny 15–40 image sets and Diffusion Forge when you want a true clean-room base model."
         }
       ],
-      "whereToRun": "Run your clean-room model locally in Haven Diffusion (haven-diff-server) or inspect every tensor inside ModelStudio IDE."
+      "whereToRun": "Run your clean-room model locally in Haven Diffusion (haven-diff-server) or inspect every tensor inside Mind Forge."
     },
     {
-      "id": "model-studio-ide",
-      "studioId": "model-studio-ide",
+      "id": "mind-forge",
+      "studioId": "mind-forge",
       "goalLabel": "Craft, Merge & Quantize My Own LLM",
       "shortTitle": "First Custom LLM Weights",
-      "icon": "🔬",
+      "icon": "🧠",
       "accentHex": "#34D399",
       "difficulty": "Beginner to Advanced",
       "estimatedTime": "5–20 min to inspect, merge, or quantize",
       "outputArtifact": "Custom GGUF / SafeTensors LLM Weights + Verified Chat Template",
-      "whatYouBuild": "Open the hood on Large Language Models and see every layer and tensor with zero mystery. Inspect up to 400+ GB models in under 309ms, blend two compatible models via SLERP merging, fix or customize chat templates, and quantize down so your custom LLM flies on your own hardware.",
+      "whatYouBuild": "Open the hood on Large Language Models with Mind Forge (formerly ModelStudio IDE) and see every layer and tensor with zero mystery. Inspect up to 400+ GB models in under 309ms, blend two compatible models via SLERP merging, fix or customize chat templates, and quantize down so your custom LLM flies on your own hardware.",
       "dataRecipe": {
         "headline": "Any .gguf, .safetensors, or .onnx model file (start with 1B–8B)",
         "formats": ".gguf, .safetensors, .onnx (opened instantaneously via zero-copy MemoryMappedFile)",
@@ -277,8 +277,8 @@
         {
           "stepNumber": 1,
           "id": "install-studio",
-          "title": "Install & Launch ModelStudio IDE",
-          "summary": "Install ModelStudio IDE right from Ash Forge — no Python packages or heavy runtime downloads required.",
+          "title": "Install & Launch Mind Forge",
+          "summary": "Install Mind Forge right from Ash Forge — no Python packages or heavy runtime downloads required.",
           "proTip": "Zero-copy MemoryMappedFile inspection lets you open giant 70B–400B checkpoints without loading the whole file into RAM."
         },
         {
@@ -293,7 +293,7 @@
           "id": "edit-template",
           "title": "Verify or Customize the Jinja2 Chat Template",
           "summary": "Inspect and edit the embedded Jinja2 chat template so system prompts, assistant identity, and tool-calling markers format cleanly.",
-          "proTip": "A single mismatched end-of-turn token is the #1 reason custom models ramble forever — ModelStudio lets you verify it visually."
+          "proTip": "A single mismatched end-of-turn token is the #1 reason custom models ramble forever — Mind Forge lets you verify it visually."
         },
         {
           "stepNumber": 4,
@@ -314,12 +314,12 @@
         {
           "trap": "Broken Jinja2 chat template or missing stop token",
           "whyItHurts": "Even perfect weights will hallucinate or loop endlessly if the prompt wrapper does not match what the model expects.",
-          "howForgePreventsIt": "ModelStudio IDE exposes and validates the embedded Jinja2 template right beside the model metadata."
+          "howForgePreventsIt": "Mind Forge exposes and validates the embedded Jinja2 template right beside the model metadata."
         },
         {
           "trap": "Trying to merge models from different architectures",
           "whyItHurts": "SLERP math requires identical tensor shapes and layer counts between both parent models.",
-          "howForgePreventsIt": "ModelStudio IDE checks tensor dimensions and architecture compatibility up front before writing bytes."
+          "howForgePreventsIt": "Mind Forge checks tensor dimensions and architecture compatibility up front before writing bytes."
         },
         {
           "trap": "Over-quantizing a tiny 1B–3B model to 2-bit",

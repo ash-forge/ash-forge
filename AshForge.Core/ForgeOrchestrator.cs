@@ -135,9 +135,12 @@ public sealed class ForgeOrchestrator : IDisposable
         return WeightsBridge.DeployToHaven(sourcePath, havenDir, modalityOverride);
     }
 
-    public ForgeAppDefinition? FindApp(string appId) =>
-        Manifests.Current.Apps.FirstOrDefault(a => a.Id.Equals(appId?.Trim(), StringComparison.OrdinalIgnoreCase))
-        ?? ForgeCatalog.FindById(appId ?? "");
+    public ForgeAppDefinition? FindApp(string appId)
+    {
+        string norm = ForgeCatalog.NormalizeStudioId(appId);
+        return Manifests.Current.Apps.FirstOrDefault(a => a.Id.Equals(norm, StringComparison.OrdinalIgnoreCase))
+            ?? ForgeCatalog.FindById(norm);
+    }
 
     public async Task<IReadOnlyList<ForgeAppStatusView>> GetAllStatusesAsync(bool refreshReleases = false, CancellationToken ct = default)
     {

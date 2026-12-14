@@ -14,7 +14,7 @@ Ash Forge is organized into **6 zero-NuGet `.NET 10` Model Creation Studios**, a
 | **Vocal Forge** | `v0.3.0` | From-Scratch Voice Models (mic capture, `.wav`/`.m4a`/`.mp3`/`.flac`, Musical Vocal Range Profiler, Acoustic DiT + `HavenNeuralVocoder`) | `HavenVoiceBundle` `.safetensors` & GGUF v3 (`Q8_0` / `BF16`) |
 | **Diffusion Forge** | `v0.5.0` | From-Scratch Clean-Room Image Models (`KL-VAE`, Text Transformer, `Rectified Flow DiT`, `.dflat` FP16 cache, CUDA / Vulkan / AVX2) | `HavenBundle` `.safetensors` & GGUF v3 |
 | **LoRA Forge** | `v0.4.4` | Universal Image & Video LoRAs (`SD 1.5`, `SDXL`, `Pony`, `FLUX.1`, `Wan 2.1/2.2`, `LTX-2`, perceptual dedup + WD14/Vision captioning) | Kohya `.safetensors` (20–150 MB) |
-| **ModelStudio IDE** | `v2.0.0` | 400 GB Zero-Copy Visual LLM Studio (instant `MemoryMappedFile` tensor inspector, SLERP merging, quantization, Jinja2 chat templates) | Custom GGUF / SafeTensors LLM weights |
+| **Mind Forge** | `v2.0.0` | LLM & Universal Weights Foundry *(formerly ModelStudio IDE)* — 400 GB zero-copy `MemoryMappedFile` tensor inspector, SLERP merging, quantization & Jinja2 chat templates | Custom GGUF / SafeTensors LLM weights |
 
 ---
 

@@ -133,8 +133,8 @@ public static class Program
         }
 
         var track = guides.Tracks.FirstOrDefault(t =>
-            t.Id.Equals(trackId, StringComparison.OrdinalIgnoreCase) ||
-            t.StudioId.Equals(trackId, StringComparison.OrdinalIgnoreCase));
+            t.Id.Equals(ForgeCatalog.NormalizeStudioId(trackId), StringComparison.OrdinalIgnoreCase) ||
+            t.StudioId.Equals(ForgeCatalog.NormalizeStudioId(trackId), StringComparison.OrdinalIgnoreCase));
         if (track == null)
         {
             Console.Error.WriteLine($"Unknown builder guide '{trackId}'. Available guides: {string.Join(", ", guides.Tracks.Select(t => t.Id))}");
@@ -250,7 +250,7 @@ public static class Program
     {
         if (args.Length < 1)
         {
-            Console.Error.WriteLine("Usage: ash-forge install <studio-id>  (e.g. vocal-forge, lora-forge, diffusion-forge, model-studio-ide)");
+            Console.Error.WriteLine("Usage: ash-forge install <studio-id>  (e.g. mind-forge, vocal-forge, diffusion-forge, lora-forge)");
             return 2;
         }
         await orch.Manifests.GetManifestAsync(false);
@@ -385,7 +385,7 @@ Commands:
   ash-forge stop <studio-id|all>                      Stop running managed studio processes
   ash-forge serve [--host 127.0.0.1] [--port 18900]   Launch the headless Ash Forge Orchestrator Web Hub
 
-Studios: vocal-forge, diffusion-forge, lora-forge, model-studio-ide
+Studios: mind-forge, vocal-forge, diffusion-forge, lora-forge, musical-forge, video-forge
 """);
     }
 }
