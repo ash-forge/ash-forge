@@ -2,7 +2,19 @@
 
 **One install to download, install, update, and run every Ash Forge Model Creation Studio — as Desktop, Web, or Both.**
 
-Ash Forge (`ash-forge.com`) is the unified application orchestrator, installer, launcher, and SHA-256 verified update manager for the Barrer Software model-creation foundries:
+Ash Forge ([ash-forge.com](https://ash-forge.com)) is the unified application orchestrator, installer, launcher, and SHA-256 verified update manager for the Barrer Software model-creation foundries.
+
+## Live `catalog.json` Manifest Architecture
+
+Ash Forge dynamically syncs its studio catalog, version hints, announcements, and self-update status from a remote **`catalog.json`** manifest with a resilient 3-tier fallback chain:
+
+1. **Primary**: `https://ash-forge.com/catalog.json`
+2. **GitHub Mirror**: `https://raw.githubusercontent.com/ash-forge/ash-forge/main/catalog.json`
+3. **Offline Fallback**: Local disk cache (`%LOCALAPPDATA%\AshForge\cache\catalog.json`) → built-in defaults
+
+Adding a brand-new Forge studio (such as `Musical Forge` or `Video Forge`) or publishing an update only requires editing [`catalog.json`](catalog.json) — every installed Ash Forge hub picks it up automatically with strict ID, repo, and filename sanitization. Override locally anytime via `--catalog <path-or-url>` or `ASH_FORGE_CATALOG_URL`.
+
+## Included Studios
 
 | Studio | Role | Launch Modes | Repository |
 |---|---|---|---|
@@ -13,34 +25,36 @@ Ash Forge (`ash-forge.com`) is the unified application orchestrator, installer, 
 
 *(Runtime inference belongs in the separate **Haven AI Suite** ecosystem: `haven-server-cs`, `haven-cpp`, `haven-diffusion`.)*
 
-## Architecture Highlights
-- **Zero-NuGet `.NET 10`**: Compiles cleanly into single-file self-contained `AshForge.exe` (WPF Desktop Hub) and `ash-forge.exe` (CLI + Headless Web Hub).
-- **Flexible Execution Modes**: Run any installed Forge studio as **Desktop (WPF)**, **Web Studio** (managed background process with live health probe & port routing), or **Both** simultaneously.
-- **Hardened Update Manager**: Fetches GitHub Releases + `SHA256SUMS.txt`, enforces SHA-256 verification before extraction, blocks Zip-Slip / Tar-Slip traversal, and swaps atomically with automatic `.old` rollback.
-- **Link Local Builds**: Point Ash Forge at any local dev or unreleased studio folder (`dist/win-x64`) — unlinking never touches your source files.
+## Install
 
-## Quick Start
+- **Windows Desktop Installer (Recommended)**: Download `AshForge-Setup-v1.0.0-win-x64.exe` from [GitHub Releases](https://github.com/ash-forge/ash-forge/releases/latest) (zero `.NET` or Python required).
+- **Windows 1-Line PowerShell Installer (SHA-256 Verified)**:
+  ```powershell
+  irm https://raw.githubusercontent.com/ash-forge/ash-forge/main/scripts/install.ps1 | iex
+  ```
+- **Linux x64 1-Line Installer (SHA-256 Verified)**:
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/ash-forge/ash-forge/main/scripts/install.sh | bash
+  ```
 
-```powershell
-# Build & test
-dotnet build AshForge.slnx -c Release
-dotnet run --project AshForge.Tests\AshForge.Tests.csproj -c Release
-
-# Publish clean single-file bundles
-.\publish.ps1
-
-# Launch Desktop WPF Orchestrator (also starts embedded Web Hub on http://127.0.0.1:18900/)
-.\dist\win-x64\AshForge.exe
-```
-
-### Headless CLI
+## CLI & Headless Web Hub
 
 ```bash
-ash-forge check-updates
-ash-forge install vocal-forge
-ash-forge launch vocal-forge --mode both --port 18940
-ash-forge update-all
-ash-forge serve --host 127.0.0.1 --port 18900
+ash-forge manifest --refresh                     # Inspect live remote catalog.json
+ash-forge check-updates                          # Refresh catalog.json & all GitHub Releases
+ash-forge install vocal-forge                    # Download, SHA-256 verify, and install
+ash-forge install diffusion-forge                # Download, SHA-256 verify, and install
+ash-forge launch vocal-forge --mode both         # Run Desktop WPF + Web Studio together
+ash-forge update-all                             # Atomically update all installed studios
+ash-forge serve --host 127.0.0.1 --port 18900    # Launch headless Web Hub
+```
+
+## Build & Publish From Source
+
+```powershell
+dotnet build AshForge.slnx -c Release
+dotnet run --project AshForge.Tests\AshForge.Tests.csproj -c Release
+.\publish.ps1                                    # Single-file win-x64 + linux-x64 + Setup.exe + SHA256SUMS.txt
 ```
 
 ## Licensing

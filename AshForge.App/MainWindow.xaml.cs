@@ -23,6 +23,7 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, ComboBox> _modeCombos = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, TextBox> _portBoxes = new(StringComparer.OrdinalIgnoreCase);
     private IReadOnlyList<ForgeAppStatusView> _latestStatuses = [];
+    private OrchestratorSelfUpdateStatus? _selfUpdate;
     private bool _refreshBusy;
 
     // Taskbar-safe frameless maximize interop
@@ -186,12 +187,12 @@ public partial class MainWindow : Window
     private IReadOnlyList<ForgeAppStatusView> BuildOfflineSnapshot()
     {
         var list = new List<ForgeAppStatusView>();
-        foreach (var app in ForgeCatalog.DefaultApps)
+        foreach (var app in _orchestrator.Manifests.Current.Apps)
         {
             var inst = _orchestrator.Installer.GetInstalled(app.Id);
             int port = inst?.CustomWebPort is >= 1024 ? inst.CustomWebPort : app.DefaultWebPort;
             list.Add(new ForgeAppStatusView(
-                app, inst != null, inst, null, false, null, null, 0,
+                app, inst != null, inst, null, false, app.LatestVersionHint, null, 0,
                 new AppRuntimeStatus(app.Id, false, null, false, null, null, false, null, null),
                 $"http://127.0.0.1:{port}/"));
         }
@@ -205,10 +206,14 @@ public partial class MainWindow : Window
         try
         {
             var statuses = await Task.Run(() => _orchestrator.GetAllStatusesAsync(forceReleases));
+            var selfUpd = await Task.Run(() => _orchestrator.GetSelfUpdateStatusAsync(forceReleases));
             _latestStatuses = statuses;
+            _selfUpdate = selfUpd;
             RenderStudioCards(statuses);
-            UpdateTelemetry(statuses);
-            UpdateUpdatesReport(statuses);
+            PopulateLogCombo();
+            UpdateTelemetry(statuses, selfUpd);
+            UpdateUpdatesReport(statuses, selfUpd);
+            UpdateSelfUpdateBanner(selfUpd);
             UpdateGlobalProgressBanner();
             if (PanelLogs.Visibility == Visibility.Visible) RefreshSelectedLogs();
         }
@@ -216,21 +221,47 @@ public partial class MainWindow : Window
         finally { _refreshBusy = false; }
     }
 
-    private void UpdateTelemetry(IReadOnlyList<ForgeAppStatusView> statuses)
+    private void UpdateSelfUpdateBanner(OrchestratorSelfUpdateStatus selfUpd)
+    {
+        if (selfUpd.UpdateAvailable)
+        {
+            SelfUpdateBanner.Visibility = Visibility.Visible;
+            SelfUpdateTitleText.Text = $"Ash Forge {selfUpd.CurrentVersion} → {selfUpd.LatestVersion} Update Available";
+            SelfUpdateNotesText.Text = string.IsNullOrWhiteSpace(selfUpd.Notes)
+                ? "A newer Ash Forge Orchestrator release is published on GitHub."
+                : selfUpd.Notes;
+        }
+        else
+        {
+            SelfUpdateBanner.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void OnOpenSelfUpdateClick(object sender, RoutedEventArgs e)
+    {
+        string url = _selfUpdate?.SetupDownloadUrl ?? _selfUpdate?.ReleaseUrl ?? $"https://github.com/{ForgeCatalog.OrchestratorRepo}/releases/latest";
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
+    }
+
+    private void UpdateTelemetry(IReadOnlyList<ForgeAppStatusView> statuses, OrchestratorSelfUpdateStatus? selfUpd = null)
     {
         int installed = statuses.Count(s => s.IsInstalled);
         int running = statuses.Count(s => s.Runtime.DesktopRunning || s.Runtime.WebRunning);
         int updates = statuses.Count(s => s.UpdateAvailable);
 
         SummaryBadgeText.Text = $"{statuses.Count} Studios · {installed} Installed · {running} Running" + (updates > 0 ? $" · {updates} Update(s)" : "");
-        TelemetryText.Text = $"Root: {_orchestrator.Installer.RootDir}\nInstalled: {installed}/{statuses.Count}\nRunning: {running}\nUpdates Ready: {updates}";
+        string src = selfUpd?.ManifestSource ?? _orchestrator.Manifests.Current.Source;
+        if (src.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) src = src["https://".Length..];
+        TelemetryText.Text = $"Catalog: {src}\nInstalled: {installed}/{statuses.Count}\nRunning: {running}\nUpdates Ready: {updates}";
     }
 
-    private void UpdateUpdatesReport(IReadOnlyList<ForgeAppStatusView> statuses)
+    private void UpdateUpdatesReport(IReadOnlyList<ForgeAppStatusView> statuses, OrchestratorSelfUpdateStatus? selfUpd = null)
     {
         var sb = new StringBuilder();
         sb.AppendLine($"Ash Forge Update Manager — {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
-        sb.AppendLine($"Managed Root: {_orchestrator.Installer.RootDir}");
+        sb.AppendLine($"Catalog Manifest: {selfUpd?.ManifestSource ?? _orchestrator.Manifests.Current.Source}");
+        sb.AppendLine($"Orchestrator    : v{ForgeCatalog.OrchestratorVersion} (Latest: {selfUpd?.LatestVersion ?? "v" + ForgeCatalog.OrchestratorVersion})");
+        sb.AppendLine($"Managed Root    : {_orchestrator.Installer.RootDir}");
         sb.AppendLine(new string('=', 78));
         foreach (var s in statuses)
         {
@@ -536,10 +567,18 @@ public partial class MainWindow : Window
 
     private void PopulateLogCombo()
     {
+        string? prev = (LogAppCombo.SelectedItem as ComboBoxItem)?.Tag as string;
         LogAppCombo.Items.Clear();
-        foreach (var app in ForgeCatalog.DefaultApps)
+        foreach (var app in _orchestrator.Manifests.Current.Apps)
             LogAppCombo.Items.Add(new ComboBoxItem { Content = $"{app.Icon} {app.Name}", Tag = app.Id });
-        if (LogAppCombo.Items.Count > 0) LogAppCombo.SelectedIndex = 0;
+        if (LogAppCombo.Items.Count > 0)
+        {
+            int idx = 0;
+            if (!string.IsNullOrEmpty(prev))
+                for (int i = 0; i < LogAppCombo.Items.Count; i++)
+                    if (((LogAppCombo.Items[i] as ComboBoxItem)?.Tag as string) == prev) { idx = i; break; }
+            LogAppCombo.SelectedIndex = idx;
+        }
     }
 
     private void OnLogAppSelectionChanged(object sender, SelectionChangedEventArgs e) => RefreshSelectedLogs();

@@ -34,7 +34,44 @@ public sealed record ForgeAppDefinition(
     string[] WindowsAssetPatterns,
     string[] LinuxAssetPatterns,
     string WebsiteUrl,
-    string[] Tags);
+    string[] Tags,
+    string Status = "available",
+    string? LatestVersionHint = null);
+
+public sealed record OrchestratorReleaseSpec(
+    string Repo,
+    string LatestVersion,
+    string? MinRecommendedVersion = null,
+    string? ReleaseUrl = null,
+    string? WindowsSetupPattern = null,
+    string? WindowsZipPattern = null,
+    string? LinuxZipPattern = null,
+    string? Notes = null);
+
+public sealed record CatalogAnnouncement(
+    string Id,
+    string Level,
+    string Title,
+    string Message);
+
+public sealed record ForgeCatalogManifest(
+    string SchemaVersion,
+    DateTimeOffset UpdatedAtUtc,
+    string CatalogUrl,
+    OrchestratorReleaseSpec? Orchestrator,
+    IReadOnlyList<CatalogAnnouncement> Announcements,
+    IReadOnlyList<ForgeAppDefinition> Apps,
+    string Source = "built-in");
+
+public sealed record OrchestratorSelfUpdateStatus(
+    string CurrentVersion,
+    string? LatestVersion,
+    bool UpdateAvailable,
+    string? ReleaseUrl,
+    string? SetupDownloadUrl,
+    string? Notes,
+    string ManifestSource,
+    DateTimeOffset? ManifestUpdatedAtUtc);
 
 public sealed record GitHubReleaseAsset(
     string Name,
@@ -74,6 +111,7 @@ public sealed class AshForgeStateFile
     public string SchemaVersion { get; set; } = "1.0";
     public string DefaultWorkspaceDir { get; set; } = "";
     public string DefaultBindHost { get; set; } = "127.0.0.1";
+    public string? CustomCatalogUrl { get; set; }
     public Dictionary<string, InstalledAppRecord> InstalledApps { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
 

@@ -61,6 +61,7 @@ public sealed class ForgeOrchestrator : IDisposable
 
     public ForgeInstaller Installer { get; }
     public GitHubReleaseClient Releases { get; }
+    public CatalogManifestClient Manifests { get; }
 
     private readonly ConcurrentDictionary<string, ManagedAppProcess> _procs = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, MutableJob> _jobs = new(StringComparer.OrdinalIgnoreCase);
@@ -68,25 +69,70 @@ public sealed class ForgeOrchestrator : IDisposable
 
     public event Action<string, string>? AppLogReceived;
 
-    public ForgeOrchestrator(string? rootDir = null, HttpMessageHandler? customGitHubHandler = null)
+    public ForgeOrchestrator(
+        string? rootDir = null,
+        HttpMessageHandler? customGitHubHandler = null,
+        string? catalogOverride = null,
+        HttpMessageHandler? customCatalogHandler = null)
     {
         Installer = new ForgeInstaller(rootDir);
-        Releases = new GitHubReleaseClient(Path.Combine(Installer.RootDir, "cache"), customHandler: customGitHubHandler);
+        string cacheDir = Path.Combine(Installer.RootDir, "cache");
+        string? effectiveCatalog = !string.IsNullOrWhiteSpace(catalogOverride)
+            ? catalogOverride
+            : Installer.LoadState().CustomCatalogUrl;
+        Releases = new GitHubReleaseClient(cacheDir, customHandler: customGitHubHandler);
+        Manifests = new CatalogManifestClient(cacheDir, effectiveCatalog, customHandler: customCatalogHandler);
     }
+
+    public ForgeAppDefinition? FindApp(string appId) =>
+        Manifests.Current.Apps.FirstOrDefault(a => a.Id.Equals(appId?.Trim(), StringComparison.OrdinalIgnoreCase))
+        ?? ForgeCatalog.FindById(appId ?? "");
 
     public async Task<IReadOnlyList<ForgeAppStatusView>> GetAllStatusesAsync(bool refreshReleases = false, CancellationToken ct = default)
     {
-        var tasks = ForgeCatalog.DefaultApps.Select(app => GetAppStatusAsync(app, refreshReleases, ct));
+        var manifest = await Manifests.GetManifestAsync(refreshReleases, ct);
+        var tasks = manifest.Apps.Select(app => GetAppStatusAsync(app, refreshReleases, ct));
         return await Task.WhenAll(tasks);
+    }
+
+    public async Task<OrchestratorSelfUpdateStatus> GetSelfUpdateStatusAsync(bool forceRefresh = false, CancellationToken ct = default)
+    {
+        var manifest = await Manifests.GetManifestAsync(forceRefresh, ct);
+        string repo = manifest.Orchestrator?.Repo ?? ForgeCatalog.OrchestratorRepo;
+        var ghRel = await Releases.GetLatestReleaseAsync(repo, forceRefresh, ct);
+
+        string? latestVer = ghRel?.TagName ?? manifest.Orchestrator?.LatestVersion;
+        bool updateAvail = ForgeCatalog.IsNewerVersion(ForgeCatalog.OrchestratorVersion, latestVer);
+        string? relUrl = ghRel?.HtmlUrl ?? manifest.Orchestrator?.ReleaseUrl ?? $"https://github.com/{repo}/releases/latest";
+        string? setupUrl = null;
+        if (ghRel != null)
+        {
+            string setupPat = manifest.Orchestrator?.WindowsSetupPattern ?? "AshForge-Setup-*-win-x64.exe";
+            setupUrl = ghRel.Assets.FirstOrDefault(a => ForgeCatalog.MatchesGlob(a.Name, setupPat))?.DownloadUrl
+                    ?? ghRel.Assets.FirstOrDefault(a => a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))?.DownloadUrl;
+        }
+
+        return new OrchestratorSelfUpdateStatus(
+            CurrentVersion: $"v{ForgeCatalog.OrchestratorVersion}",
+            LatestVersion: latestVer,
+            UpdateAvailable: updateAvail,
+            ReleaseUrl: relUrl,
+            SetupDownloadUrl: setupUrl,
+            Notes: manifest.Orchestrator?.Notes,
+            ManifestSource: manifest.Source,
+            ManifestUpdatedAtUtc: manifest.UpdatedAtUtc);
     }
 
     public async Task<ForgeAppStatusView> GetAppStatusAsync(ForgeAppDefinition app, bool refreshRelease = false, CancellationToken ct = default)
     {
         InstalledAppRecord? installed = Installer.GetInstalled(app.Id);
-        GitHubReleaseInfo? release = await Releases.GetLatestReleaseAsync(app.GitHubRepo, refreshRelease, ct);
+        GitHubReleaseInfo? release = app.Status.Equals("coming-soon", StringComparison.OrdinalIgnoreCase)
+            ? null
+            : await Releases.GetLatestReleaseAsync(app.GitHubRepo, refreshRelease, ct);
         GitHubReleaseAsset? recAsset = ForgeCatalog.PickPlatformAsset(app, release);
-        bool updateAvail = installed != null && !installed.IsLinkedLocal && release != null
-                        && ForgeCatalog.IsNewerVersion(installed.InstalledVersion, release.TagName);
+        string? effectiveLatest = release?.TagName ?? app.LatestVersionHint;
+        bool updateAvail = installed != null && !installed.IsLinkedLocal && !string.IsNullOrWhiteSpace(effectiveLatest)
+                        && ForgeCatalog.IsNewerVersion(installed.InstalledVersion, effectiveLatest);
 
         var runtime = await GetRuntimeStatusAsync(app, installed, ct);
         int port = installed?.CustomWebPort is >= 1024 ? installed.CustomWebPort : app.DefaultWebPort;
@@ -99,7 +145,7 @@ public sealed class ForgeOrchestrator : IDisposable
             Installed: installed,
             LatestRelease: release,
             UpdateAvailable: updateAvail,
-            LatestVersion: release?.TagName,
+            LatestVersion: effectiveLatest,
             RecommendedAssetName: recAsset?.Name,
             RecommendedAssetBytes: recAsset?.SizeBytes ?? 0,
             Runtime: runtime,
@@ -168,7 +214,7 @@ public sealed class ForgeOrchestrator : IDisposable
 
     public AppRuntimeStatus Launch(string appId, ForgeLaunchMode? modeOverride = null, int? portOverride = null, string? hostOverride = null)
     {
-        var app = ForgeCatalog.FindById(appId)
+        var app = FindApp(appId)
             ?? throw new KeyNotFoundException($"Unknown Ash Forge studio: '{appId}'.");
         var installed = Installer.GetInstalled(app.Id)
             ?? throw new InvalidOperationException($"{app.Name} is not installed yet. Install or link it first.");
@@ -297,7 +343,7 @@ public sealed class ForgeOrchestrator : IDisposable
 
     public OrchestratorOperationJob StartInstallOrUpdateJob(string appId)
     {
-        var app = ForgeCatalog.FindById(appId)
+        var app = FindApp(appId)
             ?? throw new KeyNotFoundException($"Unknown studio '{appId}'.");
         bool isUpdate = Installer.GetInstalled(app.Id) != null;
 
@@ -404,5 +450,6 @@ public sealed class ForgeOrchestrator : IDisposable
         StopAll();
         _healthHttp.Dispose();
         Releases.Dispose();
+        Manifests.Dispose();
     }
 }

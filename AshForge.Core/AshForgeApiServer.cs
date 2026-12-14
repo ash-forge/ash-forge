@@ -100,10 +100,19 @@ public sealed class AshForgeApiServer : IAsyncDisposable
 
         try
         {
+            if (method == "GET" && path == "/api/manifest")
+            {
+                bool refresh = query.Contains("refresh=true", StringComparison.OrdinalIgnoreCase) || query.Contains("refresh=1", StringComparison.OrdinalIgnoreCase);
+                var manifest = await _orchestrator.Manifests.GetManifestAsync(refresh, ct);
+                return JsonOk(new { ok = true, manifest });
+            }
+
             if (method == "GET" && path == "/api/status")
             {
                 bool refresh = query.Contains("refresh=true", StringComparison.OrdinalIgnoreCase) || query.Contains("refresh=1", StringComparison.OrdinalIgnoreCase);
                 var apps = await _orchestrator.GetAllStatusesAsync(refresh, ct);
+                var selfUpdate = await _orchestrator.GetSelfUpdateStatusAsync(refresh, ct);
+                var manifest = _orchestrator.Manifests.Current;
                 return JsonOk(new
                 {
                     ok = true,
@@ -111,6 +120,10 @@ public sealed class AshForgeApiServer : IAsyncDisposable
                     root_dir = _orchestrator.Installer.RootDir,
                     apps_dir = _orchestrator.Installer.AppsDir,
                     workspaces_dir = _orchestrator.Installer.WorkspacesDir,
+                    manifest_source = manifest.Source,
+                    manifest_updated_at = manifest.UpdatedAtUtc,
+                    announcements = manifest.Announcements,
+                    self_update = selfUpdate,
                     updates_available = apps.Count(a => a.UpdateAvailable),
                     running_count = apps.Count(a => a.Runtime.DesktopRunning || a.Runtime.WebRunning),
                     apps,
@@ -155,7 +168,7 @@ public sealed class AshForgeApiServer : IAsyncDisposable
                 string appId = GetStr(doc.RootElement, "app_id") ?? "";
                 string dir = GetStr(doc.RootElement, "directory") ?? "";
                 string? ver = GetStr(doc.RootElement, "version");
-                var app = ForgeCatalog.FindById(appId) ?? throw new KeyNotFoundException($"Unknown studio '{appId}'.");
+                var app = _orchestrator.FindApp(appId) ?? throw new KeyNotFoundException($"Unknown studio '{appId}'.");
                 var res = _orchestrator.Installer.LinkLocalDirectory(app, dir, ver);
                 return res.Success ? JsonOk(new { ok = true, result = res }) : JsonError("400 Bad Request", res.Message);
             }

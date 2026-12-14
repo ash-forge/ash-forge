@@ -324,6 +324,17 @@
                                 </StackPanel>
                             </DockPanel>
 
+                            <!-- Orchestrator Self-Update Banner (auto-shown when catalog.json / GitHub has a newer Ash Forge) -->
+                            <Border x:Name="SelfUpdateBanner" Visibility="Collapsed" Background="#1D1738" BorderBrush="#8B5CF6" BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,0,0,12">
+                                <DockPanel LastChildFill="False">
+                                    <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                                        <TextBlock x:Name="SelfUpdateTitleText" Text="Ash Forge Update Available" FontSize="13" FontWeight="Bold" Foreground="#F8FAFC" />
+                                        <TextBlock x:Name="SelfUpdateNotesText" Text="" FontSize="11.5" Foreground="#C4B5FD" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryBtn}" Content="⬇ Download Ash Forge Update ↗" Click="OnOpenSelfUpdateClick" />
+                                </DockPanel>
+                            </Border>
+
                             <!-- Global Progress Banner (visible when downloading/installing) -->
                             <Border x:Name="GlobalProgressBanner" Visibility="Collapsed" Background="#14182B" BorderBrush="#4C2E96" BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,0,0,14">
                                 <StackPanel>

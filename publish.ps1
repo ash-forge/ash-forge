@@ -4,7 +4,8 @@
 
 param(
     [string]$Version = "1.0.0",
-    [string]$OutDir = "$PSScriptRoot\dist"
+    [string]$OutDir = "$PSScriptRoot\dist",
+    [switch]$SkipInstaller
 )
 
 $ErrorActionPreference = "Stop"
@@ -33,10 +34,9 @@ dotnet publish "$PSScriptRoot\AshForge.Core\AshForge.Core.csproj" -c Release -r 
     -o $linDir
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-# Keep output directories strictly single-file clean
 foreach ($d in @($winDir, $linDir)) {
     Get-ChildItem $d -Include "*.pdb","*.deps.json","*.runtimeconfig.json" -Recurse | Remove-Item -Force -ErrorAction SilentlyContinue
-    foreach ($doc in @("README.md", "LICENSE", "NOTICE", "COMMERCIAL_LICENSE.md", "RESELL_COMMERCIAL_LICENSE.md", "SECURITY.md")) {
+    foreach ($doc in @("catalog.json", "README.md", "LICENSE", "NOTICE", "COMMERCIAL_LICENSE.md", "RESELL_COMMERCIAL_LICENSE.md", "SECURITY.md")) {
         $src = Join-Path $PSScriptRoot $doc
         if (Test-Path $src) { Copy-Item $src $d -Force }
     }
@@ -50,7 +50,21 @@ if (Test-Path $linZip) { Remove-Item -Force $linZip }
 Compress-Archive -Path "$winDir\*" -DestinationPath $winZip -CompressionLevel Optimal
 Compress-Archive -Path "$linDir\*" -DestinationPath $linZip -CompressionLevel Optimal
 
-$sumLines = @($winZip, $linZip) | ForEach-Object {
+$assets = [System.Collections.Generic.List[string]]::new()
+$iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+if (-not $SkipInstaller -and (Test-Path $iscc)) {
+    Write-Host "[ash-forge-publish] Compiling Inno Setup Windows Installer..." -ForegroundColor Cyan
+    & (Join-Path $PSScriptRoot "installer\build-installer-license.ps1")
+    & $iscc "/DAppVersion=$Version" "/DStageDir=$winDir" "/DOutDir=$OutDir" (Join-Path $PSScriptRoot "installer\AshForge.iss")
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    $setupExe = Join-Path $OutDir "AshForge-Setup-v$Version-win-x64.exe"
+    if (Test-Path $setupExe) { $assets.Add($setupExe) }
+}
+
+$assets.Add($winZip)
+$assets.Add($linZip)
+
+$sumLines = $assets | ForEach-Object {
     $h = (Get-FileHash $_ -Algorithm SHA256).Hash.ToLowerInvariant()
     "$h  $(Split-Path $_ -Leaf)"
 }

@@ -20,19 +20,21 @@ public static class Program
         string cmd = args[0].Trim().ToLowerInvariant();
         string[] rest = args.Skip(1).ToArray();
         string? rootDir = GetOpt(rest, "--root");
+        string? catalogUrl = GetOpt(rest, "--catalog");
 
-        using var orch = new ForgeOrchestrator(rootDir);
+        using var orch = new ForgeOrchestrator(rootDir, catalogOverride: catalogUrl);
 
         try
         {
             return cmd switch
             {
                 "catalog" or "status" => await RunStatusAsync(orch, HasFlag(rest, "--refresh"), HasFlag(rest, "--json")),
+                "manifest" => await RunManifestAsync(orch, HasFlag(rest, "--refresh")),
                 "check-updates" => await RunStatusAsync(orch, refresh: true, json: HasFlag(rest, "--json")),
                 "install" or "update" => await RunInstallAsync(orch, rest),
                 "update-all" => await RunUpdateAllAsync(orch),
                 "uninstall" => RunUninstall(orch, rest),
-                "link" => RunLink(orch, rest),
+                "link" => await RunLinkAsync(orch, rest),
                 "launch" or "start" => await RunLaunchAsync(orch, rest),
                 "stop" => RunStop(orch, rest),
                 "serve" => await RunServeAsync(orch, rest),
@@ -46,16 +48,26 @@ public static class Program
         }
     }
 
+    private static async Task<int> RunManifestAsync(ForgeOrchestrator orch, bool refresh)
+    {
+        var m = await orch.Manifests.GetManifestAsync(refresh);
+        Console.WriteLine(JsonSerializer.Serialize(m, PrettyJson));
+        return 0;
+    }
+
     private static async Task<int> RunStatusAsync(ForgeOrchestrator orch, bool refresh, bool json)
     {
         var list = await orch.GetAllStatusesAsync(refresh);
+        var selfUpd = await orch.GetSelfUpdateStatusAsync(refresh);
         if (json)
         {
-            Console.WriteLine(JsonSerializer.Serialize(list, PrettyJson));
+            Console.WriteLine(JsonSerializer.Serialize(new { self_update = selfUpd, apps = list }, PrettyJson));
             return 0;
         }
 
-        Console.WriteLine($"Ash Forge Orchestrator v{ForgeCatalog.OrchestratorVersion}  |  Root: {orch.Installer.RootDir}");
+        Console.WriteLine($"Ash Forge Orchestrator v{ForgeCatalog.OrchestratorVersion}  |  Catalog: {selfUpd.ManifestSource}  |  Root: {orch.Installer.RootDir}");
+        if (selfUpd.UpdateAvailable)
+            Console.WriteLine($"  [UPDATE AVAILABLE] Ash Forge {selfUpd.CurrentVersion} -> {selfUpd.LatestVersion} ({selfUpd.ReleaseUrl})");
         Console.WriteLine(new string('-', 96));
         Console.WriteLine($"{"ID",-18} {"INSTALLED",-14} {"LATEST",-12} {"UPDATE",-10} {"MODES",-18} {"RUNTIME"}");
         Console.WriteLine(new string('-', 96));
@@ -84,7 +96,8 @@ public static class Program
             Console.Error.WriteLine("Usage: ash-forge install <studio-id>  (e.g. vocal-forge, lora-forge, diffusion-forge, model-studio-ide)");
             return 2;
         }
-        var app = ForgeCatalog.FindById(args[0]) ?? throw new KeyNotFoundException($"Unknown studio '{args[0]}'.");
+        await orch.Manifests.GetManifestAsync(false);
+        var app = orch.FindApp(args[0]) ?? throw new KeyNotFoundException($"Unknown studio '{args[0]}'.");
         var res = await orch.Installer.InstallOrUpdateFromReleaseAsync(
             app,
             orch.Releases,
@@ -116,10 +129,11 @@ public static class Program
         return 0;
     }
 
-    private static int RunLink(ForgeOrchestrator orch, string[] args)
+    private static async Task<int> RunLinkAsync(ForgeOrchestrator orch, string[] args)
     {
         if (args.Length < 2) { Console.Error.WriteLine("Usage: ash-forge link <studio-id> <local-folder> [--version local-dev]"); return 2; }
-        var app = ForgeCatalog.FindById(args[0]) ?? throw new KeyNotFoundException($"Unknown studio '{args[0]}'.");
+        await orch.Manifests.GetManifestAsync(false);
+        var app = orch.FindApp(args[0]) ?? throw new KeyNotFoundException($"Unknown studio '{args[0]}'.");
         var res = orch.Installer.LinkLocalDirectory(app, args[1], GetOpt(args, "--version"));
         Console.WriteLine(res.Message);
         return res.Success ? 0 : 1;
@@ -198,8 +212,9 @@ Ash Forge v{ForgeCatalog.OrchestratorVersion} — Sovereign AI Creation Studio O
 Copyright (C) 2026 Daniel Elliott / Barrer Software (AGPLv3 OR Commercial)
 
 Commands:
-  ash-forge status [--refresh] [--json]               List all Ash Forge studios, installed versions & updates
-  ash-forge check-updates                             Force-check GitHub Releases across all Forge studios
+  ash-forge status [--refresh] [--json] [--catalog <url|file>] List all studios, versions & updates
+  ash-forge manifest [--refresh]                               Print active remote/cached catalog.json manifest
+  ash-forge check-updates                                      Refresh catalog.json & GitHub Releases across all studios
   ash-forge install <studio-id>                       Download, SHA-256 verify, and install a Forge studio
   ash-forge update <studio-id>                        Atomically update an installed studio (with .old rollback)
   ash-forge update-all                                Update all installed studios that have newer releases

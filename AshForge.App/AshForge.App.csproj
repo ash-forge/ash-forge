@@ -6,6 +6,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>AshForge</AssemblyName>
     <RootNamespace>AshForge.App</RootNamespace>
+    <ApplicationIcon>..\assets\ash-forge.ico</ApplicationIcon>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>preview</LangVersion>

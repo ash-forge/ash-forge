@@ -29,6 +29,7 @@ public static class TestRunner
             RunTest("AtomicInstallUpgradePreservesPrefsAndUninstall", () => TestAtomicInstallUpgradeUninstall(tempRoot));
             RunTest("LocalBuildLinkAndNeverDeletesUserSourceDir", () => TestLocalLinkAndSafeUnlink(tempRoot));
             RunTest("EmbeddedWebHubApiServerAndAuthGuard", () => TestApiServerAsync(tempRoot).GetAwaiter().GetResult());
+            RunTest("CatalogManifestDynamicStudiosSanitizationAndSelfUpdate", () => TestCatalogManifestAndSelfUpdateAsync(tempRoot).GetAwaiter().GetResult());
         }
         finally
         {
@@ -188,7 +189,7 @@ public static class TestRunner
         File.WriteAllText(Path.Combine(stubDir, "vocal-forge.exe"), "stub");
 
         // Offline stub handler so tests run instantaneously without hitting GitHub API
-        using var orch = new ForgeOrchestrator(Path.Combine(tempRoot, "api_root"), new OfflineStubHandler());
+        using var orch = new ForgeOrchestrator(Path.Combine(tempRoot, "api_root"), new OfflineStubHandler(), customCatalogHandler: new OfflineStubHandler());
         const string secret = "ash-forge-test-secret";
         await using var server = new AshForgeApiServer(orch, "127.0.0.1", 0, secret);
         server.Start();
@@ -226,9 +227,105 @@ public static class TestRunner
         Assert(vf.GetProperty("IsInstalled").GetBoolean(), "vocal-forge should report installed");
         Assert(vf.GetProperty("Installed").GetProperty("PreferredMode").GetString() == "Both", "PreferredMode not persisted");
 
+        using var manifestDoc = JsonDocument.Parse(await http.GetStringAsync("/api/manifest"));
+        Assert(manifestDoc.RootElement.GetProperty("ok").GetBoolean() &&
+               manifestDoc.RootElement.GetProperty("manifest").GetProperty("Apps").GetArrayLength() == 4,
+            "/api/manifest did not return catalog manifest");
+
         using var uninstResp = await http.PostAsync("/api/apps/uninstall", new StringContent(
             JsonSerializer.Serialize(new { app_id = "vocal-forge" }), Encoding.UTF8, "application/json"));
         uninstResp.EnsureSuccessStatusCode();
+    }
+
+    private static async Task TestCatalogManifestAndSelfUpdateAsync(string tempRoot)
+    {
+        // Verify real repo catalog.json parses cleanly
+        string repoCatalog = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "catalog.json"));
+        if (File.Exists(repoCatalog))
+        {
+            var parsedRepo = CatalogManifestClient.TryParseAndSanitize(File.ReadAllText(repoCatalog), "repo");
+            Assert(parsedRepo != null && parsedRepo.Apps.Count == 4, "Repo catalog.json failed validation");
+        }
+
+        // Write a custom catalog file that adds a brand-new 5th studio (musical-forge), a malicious traversal ID (../evil), and newer orchestrator v1.2.0
+        string customCat = Path.Combine(tempRoot, "custom_catalog.json");
+        File.WriteAllText(customCat, """
+        {
+          "schemaVersion": "1.0",
+          "updatedAtUtc": "2026-12-14T20:00:00Z",
+          "catalogUrl": "https://ash-forge.com/catalog.json",
+          "orchestrator": {
+            "repo": "ash-forge/ash-forge",
+            "latestVersion": "v1.2.0",
+            "notes": "Self-update test release"
+          },
+          "apps": [
+            {
+              "id": "../evil",
+              "name": "Evil Studio",
+              "tagline": "Blocked",
+              "description": "Should be rejected by SafeIdRegex",
+              "category": "Bad",
+              "icon": "X",
+              "accentHex": "#FF0000",
+              "githubRepo": "bad/repo",
+              "license": "MIT",
+              "desktopExeWindows": "../../cmd.exe",
+              "webExeWindows": "x.exe",
+              "webExeLinux": "x",
+              "webServeArgsTemplate": "",
+              "defaultWebPort": 18999,
+              "healthPath": "/health",
+              "supportsDesktop": true,
+              "supportsWeb": false,
+              "windowsAssetPatterns": ["*.zip"],
+              "linuxAssetPatterns": ["*.zip"],
+              "websiteUrl": "https://ash-forge.com",
+              "tags": []
+            },
+            {
+              "id": "musical-forge",
+              "name": "Musical Forge",
+              "tagline": "From-Scratch Music & Stem Model Studio",
+              "description": "Dynamic studio loaded purely from catalog.json without recompiling Ash Forge!",
+              "category": "Music Foundry",
+              "icon": "🎵",
+              "accentHex": "#EC4899",
+              "githubRepo": "ash-forge/musical-forge",
+              "license": "AGPLv3",
+              "status": "available",
+              "latestVersionHint": "v0.1.0",
+              "desktopExeWindows": "MusicalForge.exe",
+              "webExeWindows": "musical-forge.exe",
+              "webExeLinux": "musical-forge",
+              "webServeArgsTemplate": "serve --host {host} --port {port}",
+              "defaultWebPort": 18950,
+              "healthPath": "/api/health",
+              "supportsDesktop": true,
+              "supportsWeb": true,
+              "windowsAssetPatterns": ["MusicalForge-*-win-x64.zip"],
+              "linuxAssetPatterns": ["MusicalForge-*-linux-x64.zip"],
+              "websiteUrl": "https://ash-forge.com",
+              "tags": ["Music", "Stems"]
+            }
+          ]
+        }
+        """, Encoding.UTF8);
+
+        using var orch = new ForgeOrchestrator(
+            Path.Combine(tempRoot, "manifest_root"),
+            customGitHubHandler: new OfflineStubHandler(),
+            catalogOverride: customCat);
+
+        var statuses = await orch.GetAllStatusesAsync(refreshReleases: true);
+        Assert(statuses.Count == 1 && statuses[0].App.Id == "musical-forge",
+            $"Expected only sanitized dynamic studio musical-forge, got {statuses.Count}");
+        Assert(statuses[0].LatestVersion == "v0.1.0", "Expected latestVersionHint fallback when GitHub offline");
+        Assert(orch.FindApp("musical-forge") != null && orch.FindApp("../evil") == null, "Sanitization failed");
+
+        var selfUpd = await orch.GetSelfUpdateStatusAsync(forceRefresh: true);
+        Assert(selfUpd.UpdateAvailable && selfUpd.LatestVersion == "v1.2.0",
+            $"Expected orchestrator self-update to v1.2.0, got avail={selfUpd.UpdateAvailable} latest={selfUpd.LatestVersion}");
     }
 
     private static void CreateSimpleZip(string zipPath, params (string EntryName, string Content)[] files)

@@ -128,6 +128,14 @@
 </header>
 
 <main>
+  <section id="self-update-banner" style="display:none;margin-bottom:1.1rem;background:linear-gradient(135deg,rgba(139,92,246,.22),rgba(6,182,212,.18));border:1px solid var(--border-strong);border-radius:12px;padding:.85rem 1.15rem;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+    <div>
+      <strong id="self-update-title" style="font-size:.92rem;">Ash Forge Update Available</strong>
+      <div id="self-update-notes" class="meta-line" style="color:var(--text);margin-top:.15rem;"></div>
+    </div>
+    <a id="self-update-link" class="btn primary" href="#" target="_blank">⬇ Download Update ↗</a>
+  </section>
+
   <section class="metrics">
     <div class="metric"><div class="lbl">Catalog Studios</div><div class="val" id="m-total">4</div></div>
     <div class="metric"><div class="lbl">Installed Locally</div><div class="val" id="m-installed">0</div></div>
@@ -175,7 +183,17 @@
       state.apps = data.apps || [];
       state.jobs = data.jobs || [];
       document.getElementById('orch-ver').textContent = 'v' + (data.orchestrator_version || '1.0.0');
-      document.getElementById('orch-root').textContent = 'Managed Root: ' + data.root_dir;
+      document.getElementById('orch-root').textContent = 'Catalog: ' + (data.manifest_source || 'built-in') + ' · Root: ' + data.root_dir;
+      const su = data.self_update;
+      const suBanner = document.getElementById('self-update-banner');
+      if (su && su.UpdateAvailable) {
+        suBanner.style.display = 'flex';
+        document.getElementById('self-update-title').textContent = `Ash Forge ${su.CurrentVersion} → ${su.LatestVersion} Update Available`;
+        document.getElementById('self-update-notes').textContent = su.Notes || 'A newer Ash Forge Orchestrator release is available on GitHub.';
+        document.getElementById('self-update-link').href = su.SetupDownloadUrl || su.ReleaseUrl || 'https://github.com/ash-forge/ash-forge/releases/latest';
+      } else {
+        suBanner.style.display = 'none';
+      }
       document.getElementById('m-total').textContent = state.apps.length;
       document.getElementById('m-installed').textContent = state.apps.filter(a => a.IsInstalled).length;
       document.getElementById('m-running').textContent = data.running_count || 0;
@@ -203,7 +221,10 @@
       const card = document.createElement('article');
       card.className = 'card';
 
-      const statusBadge = s.IsInstalled
+      const isComingSoon = (a.Status || '').toLowerCase() === 'coming-soon';
+      const statusBadge = isComingSoon
+        ? `<span class="pill warn">Coming Soon</span>`
+        : s.IsInstalled
         ? (s.UpdateAvailable
             ? `<span class="pill warn">Update ${esc(inst.InstalledVersion)} → ${esc(s.LatestVersion)}</span>`
             : `<span class="pill ok">Installed ${esc(inst.InstalledVersion)}${inst.IsLinkedLocal ? ' (linked)' : ''}</span>`)
