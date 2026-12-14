@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ash Forge — Sovereign Creation Studio Orchestrator</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #07070c;
+    --surface: #0e101a;
+    --surface2: #151828;
+    --border: rgba(139, 92, 246, 0.2);
+    --border-strong: rgba(139, 92, 246, 0.45);
+    --violet: #8b5cf6;
+    --violet-light: #c4b5fd;
+    --cyan: #06b6d4;
+    --cyan-light: #67e8f9;
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --rose: #f43f5e;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    background-image: radial-gradient(circle at 12% 10%, rgba(139,92,246,.12), transparent 36%), radial-gradient(circle at 88% 85%, rgba(6,182,212,.1), transparent 38%);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+    padding: 1rem 1.75rem; background: rgba(10,11,18,.9); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 20; backdrop-filter: blur(12px);
+  }
+  .brand { display: flex; align-items: center; gap: .75rem; }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-weight: 900; font-size: .95rem;
+    background: linear-gradient(135deg, var(--violet), var(--cyan)); color: #07070c;
+  }
+  .brand h1 { font-size: 1.15rem; font-weight: 800; letter-spacing: -.02em; }
+  .brand small { color: var(--muted); font-size: .78rem; display: block; }
+  .hdr-actions { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+  main { max-width: 1260px; margin: 0 auto; padding: 1.5rem 1.75rem 3rem; }
+  .metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+  .metric { background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 1rem 1.15rem; }
+  .metric .lbl { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
+  .metric .val { font-size: 1.35rem; font-weight: 800; margin-top: .25rem; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1.25rem; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.35rem;
+    display: flex; flex-direction: column; gap: .95rem; transition: border-color .2s;
+  }
+  .card:hover { border-color: var(--border-strong); }
+  .card-hdr { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
+  .title-wrap { display: flex; align-items: center; gap: .7rem; }
+  .icon { font-size: 1.65rem; line-height: 1; }
+  .card h2 { font-size: 1.18rem; font-weight: 800; }
+  .tagline { color: var(--cyan-light); font-size: .8rem; font-weight: 600; }
+  .desc { color: var(--muted); font-size: .86rem; line-height: 1.52; }
+  .badges { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .pill {
+    font-family: ui-monospace, Consolas, monospace; font-size: .72rem; font-weight: 600;
+    padding: .22rem .6rem; border-radius: 999px; border: 1px solid var(--border);
+    background: rgba(139,92,246,.12); color: var(--violet-light);
+  }
+  .pill.ok { border-color: rgba(16,185,129,.45); background: rgba(16,185,129,.12); color: #6ee7b7; }
+  .pill.warn { border-color: rgba(245,158,11,.45); background: rgba(245,158,11,.14); color: #fcd34d; }
+  .pill.cyan { border-color: rgba(6,182,212,.45); background: rgba(6,182,212,.14); color: var(--cyan-light); }
+  .pill.muted { border-color: rgba(148,163,184,.2); background: rgba(255,255,255,.03); color: var(--muted); }
+  .controls {
+    background: var(--surface2); border: 1px solid rgba(255,255,255,.06); border-radius: 11px;
+    padding: .8rem; display: flex; flex-direction: column; gap: .65rem;
+  }
+  .row { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; }
+  label.mini { font-size: .75rem; color: var(--muted); font-weight: 600; }
+  select, input[type="text"], input[type="number"] {
+    background: #090b13; color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+    padding: .42rem .6rem; font-size: .82rem; outline: none;
+  }
+  select:focus, input:focus { border-color: var(--cyan); }
+  .btn {
+    border: 1px solid var(--border-strong); background: rgba(139,92,246,.14); color: var(--text);
+    padding: .48rem .88rem; border-radius: 9px; font-size: .82rem; font-weight: 600; cursor: pointer;
+    transition: all .15s; text-decoration: none; display: inline-flex; align-items: center; gap: .35rem;
+  }
+  .btn:hover:not(:disabled) { background: rgba(139,92,246,.3); border-color: var(--violet); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.primary { background: linear-gradient(135deg, var(--violet), var(--cyan)); border-color: transparent; color: #fff; }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.1); }
+  .btn.emerald { background: rgba(16,185,129,.18); border-color: rgba(16,185,129,.5); color: #6ee7b7; }
+  .btn.danger { background: rgba(244,63,94,.14); border-color: rgba(244,63,94,.45); color: #fda4af; }
+  .btn.ghost { background: transparent; border-color: rgba(148,163,184,.25); color: var(--muted); }
+  .progress-wrap { height: 7px; border-radius: 999px; background: #090b13; overflow: hidden; border: 1px solid var(--border); }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, var(--violet), var(--cyan)); width: 0%; transition: width .25s; }
+  .panel {
+    margin-top: 1.4rem; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.15rem;
+  }
+  .panel h3 { font-size: .95rem; font-weight: 700; margin-bottom: .65rem; display: flex; justify-content: space-between; align-items: center; }
+  pre.log {
+    background: #06070c; border: 1px solid rgba(255,255,255,.07); border-radius: 9px;
+    padding: .75rem; font-family: ui-monospace, Consolas, monospace; font-size: .78rem; color: #cbd5e1;
+    max-height: 220px; overflow-y: auto; white-space: pre-wrap;
+  }
+  .meta-line { font-family: ui-monospace, Consolas, monospace; font-size: .74rem; color: var(--muted); word-break: break-all; }
+  @media (max-width: 960px) {
+    .grid { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-mark">AF</div>
+    <div>
+      <h1>Ash Forge Orchestrator <span class="pill" id="orch-ver">v1.0.0</span></h1>
+      <small id="orch-root">Loading studio workspace...</small>
+    </div>
+  </div>
+  <div class="hdr-actions">
+    <button class="btn" id="btn-check-updates">🔄 Check Updates</button>
+    <button class="btn emerald" id="btn-update-all">⬆ Update All</button>
+    <button class="btn danger" id="btn-stop-all">■ Stop All</button>
+  </div>
+</header>
+
+<main>
+  <section class="metrics">
+    <div class="metric"><div class="lbl">Catalog Studios</div><div class="val" id="m-total">4</div></div>
+    <div class="metric"><div class="lbl">Installed Locally</div><div class="val" id="m-installed">0</div></div>
+    <div class="metric"><div class="lbl">Running Now</div><div class="val" id="m-running">0</div></div>
+    <div class="metric"><div class="lbl">Updates Ready</div><div class="val" id="m-updates">0</div></div>
+  </section>
+
+  <section class="grid" id="studios-grid"></section>
+
+  <section class="panel">
+    <h3>
+      <span>Activity, Update Manager &amp; Process Logs</span>
+      <select id="log-app-select" style="font-size:.78rem;"></select>
+    </h3>
+    <pre class="log" id="log-view">Ready. Install, update, link, or launch any Ash Forge studio above in Desktop, Web, or Both modes.</pre>
+  </section>
+</main>
+
+<script>
+(() => {
+  const state = { apps: [], jobs: [], selectedLogApp: 'all' };
+
+  async function api(url, opts = {}) {
+    const res = await fetch(url, {
+      headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+      ...opts
+    });
+    const data = await res.json();
+    if (!res.ok || data.ok === false) throw new Error(data.error || ('HTTP ' + res.status));
+    return data;
+  }
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function fmtSize(b) {
+    if (!b || b <= 0) return '';
+    return (b / 1048576).toFixed(1) + ' MB';
+  }
+
+  async function refresh(forceReleaseCheck = false) {
+    try {
+      const data = await api('/api/status' + (forceReleaseCheck ? '?refresh=1' : ''));
+      state.apps = data.apps || [];
+      state.jobs = data.jobs || [];
+      document.getElementById('orch-ver').textContent = 'v' + (data.orchestrator_version || '1.0.0');
+      document.getElementById('orch-root').textContent = 'Managed Root: ' + data.root_dir;
+      document.getElementById('m-total').textContent = state.apps.length;
+      document.getElementById('m-installed').textContent = state.apps.filter(a => a.IsInstalled).length;
+      document.getElementById('m-running').textContent = data.running_count || 0;
+      document.getElementById('m-updates').textContent = data.updates_available || 0;
+      renderStudios();
+      renderLogSelector();
+      await renderLogs();
+    } catch (err) {
+      document.getElementById('log-view').textContent = 'Status error: ' + err.message;
+    }
+  }
+
+  function renderStudios() {
+    const grid = document.getElementById('studios-grid');
+    grid.innerHTML = '';
+    for (const s of state.apps) {
+      const a = s.App;
+      const inst = s.Installed;
+      const rt = s.Runtime;
+      const activeJob = state.jobs.find(j => j.AppId === a.Id && j.Status === 'running');
+      const isRunning = rt.DesktopRunning || rt.WebRunning;
+      const prefMode = inst ? inst.PreferredMode : (a.SupportsDesktop ? 'Desktop' : 'Web');
+      const port = (inst && inst.CustomWebPort >= 1024) ? inst.CustomWebPort : a.DefaultWebPort;
+
+      const card = document.createElement('article');
+      card.className = 'card';
+
+      const statusBadge = s.IsInstalled
+        ? (s.UpdateAvailable
+            ? `<span class="pill warn">Update ${esc(inst.InstalledVersion)} → ${esc(s.LatestVersion)}</span>`
+            : `<span class="pill ok">Installed ${esc(inst.InstalledVersion)}${inst.IsLinkedLocal ? ' (linked)' : ''}</span>`)
+        : (s.LatestVersion
+            ? `<span class="pill cyan">Release ${esc(s.LatestVersion)}${s.RecommendedAssetBytes ? ' · ' + fmtSize(s.RecommendedAssetBytes) : ''}</span>`
+            : `<span class="pill muted">Source / Link Local</span>`);
+
+      const rtBadge = isRunning
+        ? `<span class="pill ok">● Running${rt.DesktopRunning && rt.WebRunning ? ' (Desktop + Web)' : rt.DesktopRunning ? ' (Desktop)' : ' (Web)'}</span>`
+        : `<span class="pill muted">Stopped</span>`;
+
+      const modeOptions = a.SupportsWeb
+        ? `<option value="Desktop" ${prefMode === 'Desktop' ? 'selected' : ''}>Desktop (WPF)</option>
+           <option value="Web" ${prefMode === 'Web' ? 'selected' : ''}>Web Studio</option>
+           <option value="Both" ${prefMode === 'Both' ? 'selected' : ''}>Both (Desktop + Web)</option>`
+        : `<option value="Desktop" selected>Desktop (WPF)</option>`;
+
+      const jobBar = activeJob
+        ? `<div class="meta-line">${esc(activeJob.Message)} (${Math.round(activeJob.ProgressPercent)}%)</div>
+           <div class="progress-wrap"><div class="progress-bar" style="width:${Math.round(activeJob.ProgressPercent)}%"></div></div>`
+        : '';
+
+      const actionButtons = s.IsInstalled
+        ? `<button class="btn primary" data-act="launch" data-id="${esc(a.Id)}">▶ Launch</button>
+           ${isRunning ? `<button class="btn danger" data-act="stop" data-id="${esc(a.Id)}">■ Stop</button>` : ''}
+           ${rt.WebRunning && rt.WebUrl ? `<a class="btn emerald" href="${esc(rt.WebUrl)}" target="_blank">🌐 Open Web UI ↗</a>` : ''}
+           ${s.UpdateAvailable ? `<button class="btn emerald" data-act="install" data-id="${esc(a.Id)}">⬆ Update to ${esc(s.LatestVersion)}</button>` : ''}
+           <button class="btn ghost" data-act="uninstall" data-id="${esc(a.Id)}">Uninstall</button>`
+        : `${s.LatestVersion ? `<button class="btn primary" data-act="install" data-id="${esc(a.Id)}">⬇ Download &amp; Install ${esc(s.LatestVersion)}</button>` : ''}
+           <button class="btn" data-act="link" data-id="${esc(a.Id)}">📁 Link Local Build</button>`;
+
+      card.innerHTML = `
+        <div class="card-hdr">
+          <div class="title-wrap">
+            <span class="icon">${esc(a.Icon)}</span>
+            <div>
+              <h2>${esc(a.Name)}</h2>
+              <div class="tagline">${esc(a.Tagline)}</div>
+            </div>
+          </div>
+          <div class="badges">${statusBadge} ${rtBadge}</div>
+        </div>
+        <p class="desc">${esc(a.Description)}</p>
+        <div class="badges">${a.Tags.map(t => `<span class="pill muted">${esc(t)}</span>`).join('')}</div>
+        ${inst ? `<div class="meta-line">Path: ${esc(inst.InstallDir)}${inst.Sha256Verified ? ' · ✓ SHA-256 verified' : ''}</div>` : ''}
+        ${jobBar}
+        <div class="controls">
+          <div class="row">
+            <label class="mini">Mode:</label>
+            <select data-role="mode" data-id="${esc(a.Id)}">${modeOptions}</select>
+            ${a.SupportsWeb ? `<label class="mini">Web Port:</label><input type="number" min="1024" max="65535" style="width:88px" data-role="port" data-id="${esc(a.Id)}" value="${port}" />` : ''}
+            <a class="btn ghost" style="margin-left:auto" href="https://github.com/${esc(a.GitHubRepo)}" target="_blank">GitHub ↗</a>
+          </div>
+          <div class="row">${actionButtons}</div>
+        </div>`;
+
+      grid.appendChild(card);
+    }
+
+    grid.querySelectorAll('button[data-act]').forEach(btn => {
+      btn.addEventListener('click', () => handleAction(btn.dataset.act, btn.dataset.id));
+    });
+  }
+
+  async function handleAction(act, appId) {
+    try {
+      if (act === 'install') {
+        const res = await api('/api/apps/install', { method: 'POST', body: JSON.stringify({ app_id: appId }) });
+        document.getElementById('log-view').textContent = `Started ${res.job.Kind} job ${res.job.JobId} for ${appId}...`;
+      } else if (act === 'link') {
+        const dir = prompt(`Enter local build/install folder for ${appId} (e.g. C:\\Users\\admin\\source\\${appId}\\dist\\win-x64):`);
+        if (!dir) return;
+        await api('/api/apps/link', { method: 'POST', body: JSON.stringify({ app_id: appId, directory: dir.trim() }) });
+      } else if (act === 'uninstall') {
+        if (!confirm(`Uninstall / unlink ${appId}?`)) return;
+        await api('/api/apps/uninstall', { method: 'POST', body: JSON.stringify({ app_id: appId }) });
+      } else if (act === 'launch') {
+        const modeEl = document.querySelector(`select[data-role="mode"][data-id="${appId}"]`);
+        const portEl = document.querySelector(`input[data-role="port"][data-id="${appId}"]`);
+        const payload = { app_id: appId, mode: modeEl ? modeEl.value : 'Desktop' };
+        if (portEl) payload.port = Number(portEl.value) || 0;
+        await api('/api/apps/launch', { method: 'POST', body: JSON.stringify(payload) });
+      } else if (act === 'stop') {
+        await api('/api/apps/stop', { method: 'POST', body: JSON.stringify({ app_id: appId }) });
+      }
+      await refresh(false);
+    } catch (err) {
+      alert('Action failed: ' + err.message);
+    }
+  }
+
+  function renderLogSelector() {
+    const sel = document.getElementById('log-app-select');
+    const prev = state.selectedLogApp;
+    sel.innerHTML = '<option value="all">Job Activity &amp; Updates</option>' +
+      state.apps.map(s => `<option value="${esc(s.App.Id)}">${esc(s.App.Name)} Process Logs</option>`).join('');
+    sel.value = prev;
+  }
+
+  async function renderLogs() {
+    const pre = document.getElementById('log-view');
+    if (state.selectedLogApp === 'all') {
+      if (state.jobs.length === 0) {
+        pre.textContent = 'Ready. Install, update, link, or launch any Ash Forge studio above in Desktop, Web, or Both modes.';
+        return;
+      }
+      pre.textContent = state.jobs.slice(0, 6).map(j =>
+        `[${j.Status.toUpperCase()}] ${j.AppId} (${j.Kind}, ${Math.round(j.ProgressPercent)}%): ${j.Message}`
+      ).join('\n');
+    } else {
+      try {
+        const data = await api('/api/apps/' + encodeURIComponent(state.selectedLogApp) + '/logs');
+        pre.textContent = (data.logs && data.logs.length) ? data.logs.join('\n') : '(No process output yet for ' + state.selectedLogApp + ')';
+      } catch (e) {
+        pre.textContent = 'Log fetch error: ' + e.message;
+      }
+    }
+  }
+
+  document.getElementById('log-app-select').addEventListener('change', e => {
+    state.selectedLogApp = e.target.value;
+    renderLogs();
+  });
+  document.getElementById('btn-check-updates').addEventListener('click', () => refresh(true));
+  document.getElementById('btn-update-all').addEventListener('click', async () => {
+    const res = await api('/api/apps/update-all', { method: 'POST', body: '{}' });
+    document.getElementById('log-view').textContent = res.started > 0 ? `Started ${res.started} update job(s)...` : 'All installed studios are already up to date.';
+    refresh(false);
+  });
+  document.getElementById('btn-stop-all').addEventListener('click', async () => {
+    await api('/api/apps/stop', { method: 'POST', body: JSON.stringify({ app_id: 'all' }) });
+    refresh(false);
+  });
+
+  refresh(false);
+  setInterval(() => refresh(false), 3000);
+})();
+</script>
+</body>
+</html>

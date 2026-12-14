@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>AshForge</AssemblyName>
+    <RootNamespace>AshForge.App</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>preview</LangVersion>
+    <Version>1.0.0</Version>
+    <Product>Ash Forge</Product>
+    <Company>Barrer Software</Company>
+    <Authors>Daniel Elliott / Barrer Software</Authors>
+    <Description>Ash Forge Desktop Hub — Unified Installer, Launcher (Desktop/Web/Both) and Update Manager for the Ash Forge Creation Studios.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AshForge.Core\AshForge.Core.csproj" />
+  </ItemGroup>
+
+</Project>

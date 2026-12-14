@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>ash-forge</AssemblyName>
+    <RootNamespace>AshForge.Core</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>preview</LangVersion>
+    <Version>1.0.0</Version>
+    <Product>Ash Forge Orchestrator</Product>
+    <Company>Barrer Software</Company>
+    <Authors>Daniel Elliott / Barrer Software</Authors>
+    <Description>Sovereign zero-NuGet .NET 10 Application Orchestrator, Installer, Launcher (Desktop/Web/Both), and SHA-256 Update Manager for all Ash Forge Creation Studios.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="WebUi\index.html" LogicalName="AshForge.Core.WebUi.index.html" />
+  </ItemGroup>
+
+</Project>

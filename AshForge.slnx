@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="AshForge.Core/AshForge.Core.csproj" />
+  <Project Path="AshForge.App/AshForge.App.csproj" />
+  <Project Path="AshForge.Tests/AshForge.Tests.csproj" />
+</Solution>
