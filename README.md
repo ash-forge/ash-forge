@@ -18,9 +18,9 @@ Adding a brand-new Forge studio (such as `Musical Forge` or `Video Forge`) or pu
 
 | Studio | Role | Launch Modes | Repository |
 |---|---|---|---|
-| **Vocal Forge** | From-Scratch Voice Model Creation Studio (`HavenVoiceBundle` `.safetensors` + GGUF v3 `Q8_0`) | Desktop · Web · Both | `ssfdre38/vocal-forge` |
-| **Diffusion Forge** | From-Scratch Image Diffusion Creation Studio (`HavenBundle` + GGUF v3) | Desktop · Web · Both | `ssfdre38/diffusion-forge` |
-| **LoRA Forge** | Universal Image & Video LoRA Training Studio (SDXL / FLUX / Wan / LTX-2) | Desktop · Web · Both | `ssfdre38/lora-forge` |
+| **Vocal Forge** | From-Scratch Voice Model Creation Studio (`HavenVoiceBundle` `.safetensors` + GGUF v3 `Q8_0`) | Desktop · Web · Both | `ash-forge/vocal-forge` |
+| **Diffusion Forge** | From-Scratch Image Diffusion Creation Studio (`HavenBundle` + GGUF v3) | Desktop · Web · Both | `ash-forge/diffusion-forge` |
+| **LoRA Forge** | Universal Image & Video LoRA Training Studio (SDXL / FLUX / Wan / LTX-2) | Desktop · Web · Both | `ash-forge/lora-forge` |
 | **ModelStudio IDE** | 400 GB Zero-Copy Visual LLM Studio & Creator | Desktop | `ash-forge/model-studio-ide` |
 
 *(Runtime inference belongs in the separate **Haven AI Suite** ecosystem: `haven-server-cs`, `haven-cpp`, `haven-diffusion`.)*
