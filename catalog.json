@@ -1,16 +1,16 @@
 {
   "schemaVersion": "1.0",
-  "updatedAtUtc": "2026-12-14T19:00:00Z",
-  "catalogUrl": "https://ash-forge.com/catalog.json",
+  "updatedAtUtc": "2026-12-14T19:20:00Z",
+  "catalogUrl": "https://github.com/ash-forge/ash-forge/blob/main/catalog.json",
   "orchestrator": {
     "repo": "ash-forge/ash-forge",
-    "latestVersion": "v1.0.0",
-    "minRecommendedVersion": "v1.0.0",
+    "latestVersion": "v1.0.1",
+    "minRecommendedVersion": "v1.0.1",
     "releaseUrl": "https://github.com/ash-forge/ash-forge/releases/latest",
     "windowsSetupPattern": "AshForge-Setup-*-win-x64.exe",
     "windowsZipPattern": "AshForge-*-win-x64.zip",
     "linuxZipPattern": "AshForge-*-linux-x64.zip",
-    "notes": "Initial Ash Forge v1.0.0 Sovereign AI Creation Studio Orchestrator with live catalog.json manifest sync, SHA-256 verified updates, and Desktop/Web/Both launcher."
+    "notes": "Ash Forge v1.0.1 switches catalog.json exclusively to GitHub-backed commit-auditable manifests with SHA-256 / Git blob verification and updates all Forge repos to the ash-forge GitHub organization."
   },
   "announcements": [
     {

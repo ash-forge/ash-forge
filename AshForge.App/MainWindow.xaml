@@ -258,7 +258,7 @@
                         </Border>
                         <TextBlock Text="Ash Forge" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC" VerticalAlignment="Center" />
                         <Border Background="#1B1733" BorderBrush="#4C2E96" BorderThickness="1" CornerRadius="9" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="v1.0.0 · Sovereign Studio Orchestrator" FontSize="10.5" Foreground="#C4B5FD" FontFamily="Consolas" />
+                            <TextBlock Text="v1.0.1 · Sovereign Studio Orchestrator" FontSize="10.5" Foreground="#C4B5FD" FontFamily="Consolas" />
                         </Border>
                     </StackPanel>
 
@@ -357,6 +357,7 @@
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
                                 <Button Style="{StaticResource PrimaryBtn}" Content="🔄 Force Check All Releases" Margin="0,0,10,0" Click="OnCheckUpdatesClick" />
                                 <Button Style="{StaticResource EmeraldBtn}" Content="⬆ Update All Available" Margin="0,0,10,0" Click="OnUpdateAllClick" />
+                                <Button Content="🔍 Inspect catalog.json on GitHub ↗" Margin="0,0,10,0" Click="OnInspectCatalogGitHubClick" />
                                 <Button Content="📂 Open Managed Folder" Click="OnOpenRootFolderClick" />
                             </StackPanel>
 

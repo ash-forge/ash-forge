@@ -4,12 +4,12 @@
 
 Ash Forge ([ash-forge.com](https://ash-forge.com)) is the unified application orchestrator, installer, launcher, and SHA-256 verified update manager for the Barrer Software model-creation foundries.
 
-## Live `catalog.json` Manifest Architecture
+## Live GitHub-Auditable `catalog.json` Manifest Architecture
 
-Ash Forge dynamically syncs its studio catalog, version hints, announcements, and self-update status from a remote **`catalog.json`** manifest with a resilient 3-tier fallback chain:
+Ash Forge dynamically syncs its studio catalog, version hints, announcements, and self-update status **exclusively from GitHub** so every change is publicly inspectable, diffable, and backed by Git cryptographic hashes (zero mutable web-server files):
 
-1. **Primary**: `https://ash-forge.com/catalog.json`
-2. **GitHub Mirror**: `https://raw.githubusercontent.com/ash-forge/ash-forge/main/catalog.json`
+1. **Primary (GitHub Raw)**: `https://raw.githubusercontent.com/ash-forge/ash-forge/main/catalog.json` (inspectable at [`github.com/ash-forge/ash-forge/blob/main/catalog.json`](https://github.com/ash-forge/ash-forge/blob/main/catalog.json))
+2. **GitHub Contents API Fallback**: `https://api.github.com/repos/ash-forge/ash-forge/contents/catalog.json?ref=main` (with Git blob SHA)
 3. **Offline Fallback**: Local disk cache (`%LOCALAPPDATA%\AshForge\cache\catalog.json`) → built-in defaults
 
 Adding a brand-new Forge studio (such as `Musical Forge` or `Video Forge`) or publishing an update only requires editing [`catalog.json`](catalog.json) — every installed Ash Forge hub picks it up automatically with strict ID, repo, and filename sanitization. Override locally anytime via `--catalog <path-or-url>` or `ASH_FORGE_CATALOG_URL`.

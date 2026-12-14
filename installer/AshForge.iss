@@ -2,7 +2,7 @@
 ; SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-AshForge-Commercial
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.0.1"
 #endif
 #ifndef StageDir
   #define StageDir "..\dist\win-x64"

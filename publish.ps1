@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-AshForge-Commercial
 
 param(
-    [string]$Version = "1.0.0",
+    [string]$Version = "1.0.1",
     [string]$OutDir = "$PSScriptRoot\dist",
     [switch]$SkipInstaller
 )

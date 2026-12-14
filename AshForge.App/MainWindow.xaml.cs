@@ -565,6 +565,14 @@ public partial class MainWindow : Window
         try { Process.Start(new ProcessStartInfo(_orchestrator.Installer.RootDir) { UseShellExecute = true }); } catch { }
     }
 
+    private void OnInspectCatalogGitHubClick(object sender, RoutedEventArgs e)
+    {
+        string url = _orchestrator.Manifests.Current.CatalogUrl;
+        if (string.IsNullOrWhiteSpace(url) || !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            url = CatalogManifestClient.GitHubBrowseUrl;
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
+    }
+
     private void PopulateLogCombo()
     {
         string? prev = (LogAppCombo.SelectedItem as ComboBoxItem)?.Tag as string;

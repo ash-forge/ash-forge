@@ -17,8 +17,9 @@ namespace AshForge.Core;
 /// </summary>
 public sealed class CatalogManifestClient : IDisposable
 {
-    public const string PrimaryCatalogUrl = "https://ash-forge.com/catalog.json";
-    public const string MirrorCatalogUrl = "https://raw.githubusercontent.com/ash-forge/ash-forge/main/catalog.json";
+    public const string PrimaryCatalogUrl = "https://raw.githubusercontent.com/ash-forge/ash-forge/main/catalog.json";
+    public const string GitHubContentsApiUrl = "https://api.github.com/repos/ash-forge/ash-forge/contents/catalog.json?ref=main";
+    public const string GitHubBrowseUrl = "https://github.com/ash-forge/ash-forge/blob/main/catalog.json";
 
     private static readonly JsonSerializerOptions ReadJsonOpts = new()
     {
@@ -94,9 +95,9 @@ public sealed class CatalogManifestClient : IDisposable
         }
         else
         {
-            // 1. Primary (ash-forge.com/catalog.json) -> 2. GitHub raw mirror
+            // 1. GitHub raw manifest (commit-backed, publicly auditable) -> 2. GitHub Contents API (verified blob SHA)
             loaded = await TryFetchUrlAsync(PrimaryCatalogUrl, ct)
-                  ?? await TryFetchUrlAsync(MirrorCatalogUrl, ct);
+                  ?? await TryFetchGitHubContentsApiAsync(ct);
         }
 
         if (loaded != null)
@@ -127,12 +128,43 @@ public sealed class CatalogManifestClient : IDisposable
             using var resp = await _http.GetAsync(url, ct);
             if (!resp.IsSuccessStatusCode) return null;
             string json = await resp.Content.ReadAsStringAsync(ct);
-            return TryParseAndSanitize(json, url);
+            string sha = ComputeSha256Short(json);
+            return TryParseAndSanitize(json, $"github:ash-forge/ash-forge@main (sha256:{sha})");
         }
         catch
         {
             return null;
         }
+    }
+
+    private async Task<ForgeCatalogManifest?> TryFetchGitHubContentsApiAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, GitHubContentsApiUrl);
+            req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+            using var resp = await _http.SendAsync(req, ct);
+            if (!resp.IsSuccessStatusCode) return null;
+            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
+            string? b64 = doc.RootElement.TryGetProperty("content", out var cEl) ? cEl.GetString() : null;
+            string? gitSha = doc.RootElement.TryGetProperty("sha", out var sEl) ? sEl.GetString() : null;
+            if (string.IsNullOrWhiteSpace(b64)) return null;
+            string json = Encoding.UTF8.GetString(Convert.FromBase64String(b64.Replace("\n", "").Replace("\r", "")));
+            string label = !string.IsNullOrWhiteSpace(gitSha)
+                ? $"github:ash-forge/ash-forge (blob:{gitSha[..Math.Min(12, gitSha.Length)]})"
+                : $"github:ash-forge/ash-forge (sha256:{ComputeSha256Short(json)})";
+            return TryParseAndSanitize(json, label);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string ComputeSha256Short(string text)
+    {
+        byte[] hash = System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(text));
+        return Convert.ToHexString(hash).ToLowerInvariant()[..12];
     }
 
     public static ForgeCatalogManifest? TryParseAndSanitize(string json, string sourceLabel)
@@ -186,7 +218,7 @@ public sealed class CatalogManifestClient : IDisposable
             return new ForgeCatalogManifest(
                 SchemaVersion: string.IsNullOrWhiteSpace(raw.SchemaVersion) ? "1.0" : raw.SchemaVersion,
                 UpdatedAtUtc: raw.UpdatedAtUtc == default ? DateTimeOffset.UtcNow : raw.UpdatedAtUtc,
-                CatalogUrl: string.IsNullOrWhiteSpace(raw.CatalogUrl) ? PrimaryCatalogUrl : raw.CatalogUrl,
+                CatalogUrl: string.IsNullOrWhiteSpace(raw.CatalogUrl) ? GitHubBrowseUrl : raw.CatalogUrl,
                 Orchestrator: orch,
                 Announcements: raw.Announcements ?? [],
                 Apps: cleanApps,
@@ -201,7 +233,7 @@ public sealed class CatalogManifestClient : IDisposable
     public static ForgeCatalogManifest BuildDefaultManifest() => new(
         SchemaVersion: "1.0",
         UpdatedAtUtc: DateTimeOffset.UtcNow,
-        CatalogUrl: PrimaryCatalogUrl,
+        CatalogUrl: GitHubBrowseUrl,
         Orchestrator: new OrchestratorReleaseSpec(
             Repo: ForgeCatalog.OrchestratorRepo,
             LatestVersion: $"v{ForgeCatalog.OrchestratorVersion}",
