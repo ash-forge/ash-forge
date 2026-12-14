@@ -113,7 +113,87 @@ public sealed class AshForgeStateFile
     public string DefaultBindHost { get; set; } = "127.0.0.1";
     public string? CustomCatalogUrl { get; set; }
     public Dictionary<string, InstalledAppRecord> InstalledApps { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, List<string>> CompletedGuideSteps { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
+
+public sealed record GuideDataRecipe(
+    string Headline,
+    string Formats,
+    string SweetSpot,
+    string Avoid);
+
+public sealed record GuideStarterPreset(
+    string Name,
+    string Summary,
+    int MinRamGb,
+    int MinVramGb,
+    int MinDiskGb,
+    bool CpuFriendly);
+
+public sealed record GuideStep(
+    int StepNumber,
+    string Id,
+    string Title,
+    string Summary,
+    string ProTip);
+
+public sealed record GuideMistake(
+    string Trap,
+    string WhyItHurts,
+    string HowForgePreventsIt);
+
+public sealed record BuilderTrack(
+    string Id,
+    string StudioId,
+    string GoalLabel,
+    string ShortTitle,
+    string Icon,
+    string AccentHex,
+    string Difficulty,
+    string EstimatedTime,
+    string OutputArtifact,
+    string WhatYouBuild,
+    GuideDataRecipe DataRecipe,
+    GuideStarterPreset StarterPreset,
+    IReadOnlyList<GuideStep> Steps,
+    IReadOnlyList<GuideMistake> CommonMistakes,
+    string WhereToRun);
+
+public sealed record GlossaryItem(
+    string Term,
+    string PlainEnglish);
+
+public sealed record BuilderGuideManifest(
+    string SchemaVersion,
+    DateTimeOffset UpdatedAtUtc,
+    string GuidesUrl,
+    string Headline,
+    string Intro,
+    IReadOnlyList<BuilderTrack> Tracks,
+    IReadOnlyList<GlossaryItem> Glossary,
+    string Source = "built-in");
+
+public sealed record HardwareProfile(
+    string OsName,
+    string Architecture,
+    int CpuCores,
+    string SimdLabel,
+    double TotalRamGb,
+    double FreeDiskGb,
+    string DiskRoot,
+    bool HasGpu,
+    string GpuName,
+    double GpuVramGb,
+    bool HasCuda,
+    bool HasFfmpeg,
+    string FriendlySummary);
+
+public sealed record TrackReadinessReport(
+    string TrackId,
+    string StudioId,
+    string Status,
+    string BadgeText,
+    string Advice);
 
 public sealed record AppRuntimeStatus(
     string AppId,

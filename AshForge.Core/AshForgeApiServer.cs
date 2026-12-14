@@ -107,6 +107,42 @@ public sealed class AshForgeApiServer : IAsyncDisposable
                 return JsonOk(new { ok = true, manifest });
             }
 
+            if (method == "GET" && path == "/api/hardware")
+            {
+                bool refresh = query.Contains("refresh=true", StringComparison.OrdinalIgnoreCase) || query.Contains("refresh=1", StringComparison.OrdinalIgnoreCase);
+                var hw = _orchestrator.GetHardwareProfile(refresh);
+                var readiness = _orchestrator.EvaluateTrackReadiness(_orchestrator.Guides.Current, false);
+                return JsonOk(new { ok = true, hardware = hw, readiness });
+            }
+
+            if (method == "GET" && path == "/api/guides")
+            {
+                bool refresh = query.Contains("refresh=true", StringComparison.OrdinalIgnoreCase) || query.Contains("refresh=1", StringComparison.OrdinalIgnoreCase);
+                var guides = await _orchestrator.Guides.GetGuidesAsync(refresh, ct);
+                var hw = _orchestrator.GetHardwareProfile(false);
+                var readiness = _orchestrator.EvaluateTrackReadiness(guides, false);
+                var completed = _orchestrator.Installer.GetCompletedGuideSteps();
+                return JsonOk(new { ok = true, guides, hardware = hw, readiness, completed_steps = completed });
+            }
+
+            if (method == "POST" && path == "/api/guides/progress")
+            {
+                using var doc = ParseJson(bodyBytes);
+                string trackId = GetStr(doc.RootElement, "track_id") ?? "";
+                string stepId = GetStr(doc.RootElement, "step_id") ?? "";
+                bool completed = doc.RootElement.TryGetProperty("completed", out var cEl) && cEl.ValueKind == JsonValueKind.True;
+                var steps = _orchestrator.Installer.SetGuideStepCompleted(trackId, stepId, completed);
+                return JsonOk(new { ok = true, track_id = trackId, completed_steps = steps });
+            }
+
+            if (method == "POST" && path == "/api/guides/reset")
+            {
+                using var doc = ParseJson(bodyBytes);
+                string? trackId = GetStr(doc.RootElement, "track_id");
+                _orchestrator.Installer.ResetGuideProgress(trackId);
+                return JsonOk(new { ok = true, track_id = trackId ?? "all" });
+            }
+
             if (method == "GET" && path == "/api/status")
             {
                 bool refresh = query.Contains("refresh=true", StringComparison.OrdinalIgnoreCase) || query.Contains("refresh=1", StringComparison.OrdinalIgnoreCase);

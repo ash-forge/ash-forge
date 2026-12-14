@@ -1,8 +1,17 @@
 # Ash Forge — Sovereign AI Creation Studio Orchestrator
 
-**One install to download, install, update, and run every Ash Forge Model Creation Studio — as Desktop, Web, or Both.**
+**Built for first-time model builders. One install to learn how models & weights work, check your PC readiness, and download, update, and run every Ash Forge Model Creation Studio — as Desktop, Web, or Both.**
 
-Ash Forge ([ash-forge.com](https://ash-forge.com)) is the unified application orchestrator, installer, launcher, and SHA-256 verified update manager for the Barrer Software model-creation foundries.
+Ash Forge ([ash-forge.com](https://ash-forge.com)) is the unified application orchestrator, beginner model-building playbook, installer, launcher, and SHA-256 verified update manager for the Barrer Software model-creation foundries.
+
+## First-Time Builder Playbook (`guides.json`) & Hardware Readiness Doctor
+
+Ash Forge makes building your first custom AI model and portable weights (`.safetensors` & `.gguf`) straightforward — even if you have never trained a model before:
+
+- **Start Here Interactive Guide (Desktop + Web Hub)**: Pick what you want to build (*Voice Model*, *Style/Character LoRA*, *From-Scratch Image Model*, or *Custom LLM*), see the exact data recipe and Safe Starter preset, check off 5 persistent steps from zero to weights, and avoid common beginner training traps.
+- **Local PC Readiness Doctor (`ash-forge doctor`)**: Automatically probes CPU SIMD (AVX2/AVX-512/NEON), RAM, GPU/VRAM, and workspace disk space in ~100ms to tell you in plain English what runs locally vs. when to emit a 1-click Cloud GPU/TPU bundle.
+- **Plain-English Models & Weights 101 Glossary**: Demystifies *Weights*, *Datasets*, *Steps/Epochs*, *Loss*, *Checkpoints*, *Quantization*, and *`.safetensors` vs `.gguf`*.
+- **Open, GitHub-Auditable `guides.json`**: Syncs exclusively from [`github.com/ash-forge/ash-forge/blob/main/guides.json`](https://github.com/ash-forge/ash-forge/blob/main/guides.json) with full offline embedded fallback.
 
 ## Live GitHub-Auditable `catalog.json` Manifest Architecture
 
@@ -27,7 +36,7 @@ Adding a brand-new Forge studio (such as `Musical Forge` or `Video Forge`) or pu
 
 ## Install
 
-- **Windows Desktop Installer (Recommended)**: Download `AshForge-Setup-v1.0.0-win-x64.exe` from [GitHub Releases](https://github.com/ash-forge/ash-forge/releases/latest) (zero `.NET` or Python required).
+- **Windows Desktop Installer (Recommended)**: Download `AshForge-Setup-v1.1.0-win-x64.exe` from [GitHub Releases](https://github.com/ash-forge/ash-forge/releases/latest) (zero `.NET` or Python required).
 - **Windows 1-Line PowerShell Installer (SHA-256 Verified)**:
   ```powershell
   irm https://raw.githubusercontent.com/ash-forge/ash-forge/main/scripts/install.ps1 | iex
@@ -40,6 +49,8 @@ Adding a brand-new Forge studio (such as `Musical Forge` or `Video Forge`) or pu
 ## CLI & Headless Web Hub
 
 ```bash
+ash-forge doctor                                 # Check PC readiness across all 4 model-building tracks
+ash-forge guide [vocal-forge|lora-forge|...]     # Step-by-step first-time model builder playbook
 ash-forge manifest --refresh                     # Inspect live remote catalog.json
 ash-forge check-updates                          # Refresh catalog.json & all GitHub Releases
 ash-forge install vocal-forge                    # Download, SHA-256 verify, and install

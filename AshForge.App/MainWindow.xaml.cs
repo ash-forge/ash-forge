@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -24,6 +25,11 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, TextBox> _portBoxes = new(StringComparer.OrdinalIgnoreCase);
     private IReadOnlyList<ForgeAppStatusView> _latestStatuses = [];
     private OrchestratorSelfUpdateStatus? _selfUpdate;
+    private BuilderGuideManifest _guides = BuilderGuideClient.LoadEmbeddedDefault();
+    private HardwareProfile? _hardware;
+    private IReadOnlyDictionary<string, TrackReadinessReport> _readiness = new Dictionary<string, TrackReadinessReport>();
+    private Dictionary<string, List<string>> _completedSteps = new(StringComparer.OrdinalIgnoreCase);
+    private string _selectedGuideTrackId = "vocal-forge";
     private bool _refreshBusy;
 
     // Taskbar-safe frameless maximize interop
@@ -86,12 +92,19 @@ public partial class MainWindow : Window
         Left = work.Left + Math.Max(0, (work.Width - Width) / 2);
         Top = work.Top + Math.Max(0, (work.Height - Height) / 2);
 
-        SelectNav("catalog");
+        var offlineSnap = BuildOfflineSnapshot();
+        _latestStatuses = offlineSnap;
+        _completedSteps = _orchestrator.Installer.GetCompletedGuideSteps();
+
+        // First-time users with 0 studios installed land right on Start Here; returning builders land on Catalog
+        SelectNav(offlineSnap.Any(s => s.IsInstalled) ? "catalog" : "guide");
         PopulateLogCombo();
         StartEmbeddedWebHub();
 
-        // Render local catalog immediately (instant startup, zero UI freeze), then hydrate releases async
-        RenderStudioCards(BuildOfflineSnapshot());
+        // Render local catalog & embedded guide immediately (instant startup, zero UI freeze), then hydrate async
+        RenderStudioCards(offlineSnap);
+        RenderGuidePanel();
+        _ = LoadGuidesAndHardwareAsync(forceRefresh: false);
         await RefreshStatusesAsync(forceReleases: false);
         _pollTimer.Start();
     }
@@ -124,14 +137,17 @@ public partial class MainWindow : Window
 
     private void SelectNav(string key)
     {
+        PanelGuide.Visibility = key == "guide" ? Visibility.Visible : Visibility.Collapsed;
         PanelCatalog.Visibility = key == "catalog" ? Visibility.Visible : Visibility.Collapsed;
         PanelUpdates.Visibility = key == "updates" ? Visibility.Visible : Visibility.Collapsed;
         PanelLogs.Visibility = key == "logs" ? Visibility.Visible : Visibility.Collapsed;
 
+        SetNavActive(NavGuide, key == "guide");
         SetNavActive(NavCatalog, key == "catalog");
         SetNavActive(NavUpdates, key == "updates");
         SetNavActive(NavLogs, key == "logs");
 
+        if (key == "guide") RenderGuidePanel();
         if (key == "logs") RefreshSelectedLogs();
     }
 
@@ -167,6 +183,9 @@ public partial class MainWindow : Window
         string url = $"http://{_webHub.BindAddress}:{_webHub.Port}/";
         HubStatusText.Text = $"Web Hub: {url}";
         CliSnippetsBox.Text =
+            $"# Check your PC hardware readiness & view first-time builder guides\n" +
+            $"ash-forge doctor\n" +
+            $"ash-forge guide vocal-forge\n\n" +
             $"# Check all Forge studios & GitHub updates\n" +
             $"ash-forge check-updates\n\n" +
             $"# Download, SHA-256 verify, and install Vocal Forge\n" +
@@ -215,6 +234,7 @@ public partial class MainWindow : Window
             UpdateUpdatesReport(statuses, selfUpd);
             UpdateSelfUpdateBanner(selfUpd);
             UpdateGlobalProgressBanner();
+            if (PanelGuide.Visibility == Visibility.Visible) RenderGuidePanel();
             if (PanelLogs.Visibility == Visibility.Visible) RefreshSelectedLogs();
         }
         catch { }
@@ -285,13 +305,19 @@ public partial class MainWindow : Window
         var runningJob = _orchestrator.ListJobs().FirstOrDefault(j => j.Status == "running");
         if (runningJob != null)
         {
+            string label = $"[{runningJob.AppId}] {runningJob.Message} ({runningJob.ProgressPercent:F0}%)";
             GlobalProgressBanner.Visibility = Visibility.Visible;
-            GlobalProgressLabel.Text = $"[{runningJob.AppId}] {runningJob.Message} ({runningJob.ProgressPercent:F0}%)";
+            GlobalProgressLabel.Text = label;
             GlobalProgressBar.Value = runningJob.ProgressPercent;
+
+            GuideProgressBanner.Visibility = Visibility.Visible;
+            GuideProgressLabel.Text = label;
+            GuideProgressBar.Value = runningJob.ProgressPercent;
         }
         else
         {
             GlobalProgressBanner.Visibility = Visibility.Collapsed;
+            GuideProgressBanner.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -494,6 +520,14 @@ public partial class MainWindow : Window
                 btnRow.Children.Add(btnLink);
             }
 
+            var btnGuide = new Button { Content = "📖 Guide", Margin = new Thickness(0, 0, 7, 4) };
+            btnGuide.Click += (_, _) =>
+            {
+                _selectedGuideTrackId = appId;
+                SelectNav("guide");
+            };
+            btnRow.Children.Add(btnGuide);
+
             ctrlStack.Children.Add(btnRow);
             ctrlBox.Child = ctrlStack;
             stack.Children.Add(ctrlBox);
@@ -571,6 +605,404 @@ public partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(url) || !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             url = CatalogManifestClient.GitHubBrowseUrl;
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
+    }
+
+    private void OnInspectGuidesGitHubClick(object sender, RoutedEventArgs e)
+    {
+        string url = _guides.GuidesUrl;
+        if (string.IsNullOrWhiteSpace(url) || !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            url = BuilderGuideClient.GitHubBrowseUrl;
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
+    }
+
+    private async void OnRefreshHardwareClick(object sender, RoutedEventArgs e)
+    {
+        HardwareSpecsPill.Text = "Re-scanning hardware...";
+        await LoadGuidesAndHardwareAsync(forceRefresh: true);
+    }
+
+    private async Task LoadGuidesAndHardwareAsync(bool forceRefresh)
+    {
+        try
+        {
+            var guidesTask = Task.Run(() => _orchestrator.Guides.GetGuidesAsync(forceRefresh));
+            var hwTask = Task.Run(() => _orchestrator.GetHardwareProfile(forceRefresh));
+            await Task.WhenAll(guidesTask, hwTask);
+
+            _guides = guidesTask.Result;
+            _hardware = hwTask.Result;
+            _readiness = _orchestrator.EvaluateTrackReadiness(_guides, false);
+            _completedSteps = _orchestrator.Installer.GetCompletedGuideSteps();
+
+            if (!_guides.Tracks.Any(t => t.Id.Equals(_selectedGuideTrackId, StringComparison.OrdinalIgnoreCase)) && _guides.Tracks.Count > 0)
+                _selectedGuideTrackId = _guides.Tracks[0].Id;
+
+            RenderGuidePanel();
+        }
+        catch { }
+    }
+
+    private void RenderGuidePanel()
+    {
+        if (GuideTrackPickerGrid == null || GuideDetailPanel == null || GuideGlossaryGrid == null) return;
+
+        GuideHeadlineText.Text = _guides.Headline;
+        GuideIntroText.Text = _guides.Intro;
+
+        if (_hardware != null)
+        {
+            string gpuShort = _hardware.HasGpu
+                ? (_hardware.GpuVramGb > 0 ? $"{_hardware.GpuName} ({_hardware.GpuVramGb:F0} GB)" : _hardware.GpuName)
+                : $"CPU {_hardware.SimdLabel}";
+            HardwareSpecsPill.Text = $"{_hardware.CpuCores} threads · {_hardware.TotalRamGb:F0} GB RAM · {gpuShort} · {_hardware.FreeDiskGb:F0} GB free";
+            HardwareSummaryText.Text = _hardware.FriendlySummary;
+        }
+
+        // 1. Track Picker Cards
+        GuideTrackPickerGrid.Children.Clear();
+        GuideTrackPickerGrid.Columns = Math.Clamp(_guides.Tracks.Count, 1, 4);
+        foreach (var track in _guides.Tracks)
+        {
+            bool selected = track.Id.Equals(_selectedGuideTrackId, StringComparison.OrdinalIgnoreCase);
+            Color accent = TryParseColor(track.AccentHex, Color.FromRgb(139, 92, 246));
+            int doneCount = _completedSteps.TryGetValue(track.Id, out var doneList) ? doneList.Count : 0;
+            int totalSteps = Math.Max(1, track.Steps.Count);
+            _readiness.TryGetValue(track.Id, out var rpt);
+
+            var cardBorder = new Border
+            {
+                Background = new SolidColorBrush(selected ? Color.FromRgb(23, 21, 45) : Color.FromRgb(15, 17, 29)),
+                BorderBrush = new SolidColorBrush(selected ? accent : Color.FromRgb(36, 41, 66)),
+                BorderThickness = new Thickness(selected ? 1.8 : 1),
+                CornerRadius = new CornerRadius(11),
+                Padding = new Thickness(11, 10, 11, 10),
+                Margin = new Thickness(0, 0, 10, 0),
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+
+            var stack = new StackPanel();
+            var topRow = new DockPanel { LastChildFill = false, Margin = new Thickness(0, 0, 0, 5) };
+            var iconTxt = new TextBlock { Text = track.Icon, FontSize = 18, VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(iconTxt, Dock.Left);
+            topRow.Children.Add(iconTxt);
+
+            var progBadge = new Border
+            {
+                Background = new SolidColorBrush(doneCount >= totalSteps ? Color.FromRgb(16, 58, 46) : Color.FromRgb(24, 28, 48)),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(6, 2, 6, 2),
+                Child = new TextBlock
+                {
+                    Text = $"{doneCount}/{totalSteps} steps",
+                    FontSize = 10,
+                    FontFamily = new FontFamily("Consolas"),
+                    Foreground = new SolidColorBrush(doneCount >= totalSteps ? Color.FromRgb(110, 231, 183) : Color.FromRgb(148, 163, 184))
+                }
+            };
+            DockPanel.SetDock(progBadge, Dock.Right);
+            topRow.Children.Add(progBadge);
+            stack.Children.Add(topRow);
+
+            stack.Children.Add(new TextBlock
+            {
+                Text = track.ShortTitle,
+                FontSize = 12.8,
+                FontWeight = FontWeights.Bold,
+                Foreground = Brushes.White,
+                TextWrapping = TextWrapping.Wrap
+            });
+            stack.Children.Add(new TextBlock
+            {
+                Text = rpt?.BadgeText ?? track.Difficulty,
+                FontSize = 10.5,
+                Foreground = new SolidColorBrush(accent),
+                Margin = new Thickness(0, 3, 0, 0),
+                TextWrapping = TextWrapping.Wrap
+            });
+
+            cardBorder.Child = stack;
+            string clickedId = track.Id;
+            cardBorder.MouseLeftButtonUp += (_, _) =>
+            {
+                _selectedGuideTrackId = clickedId;
+                RenderGuidePanel();
+            };
+            GuideTrackPickerGrid.Children.Add(cardBorder);
+        }
+
+        // 2. Selected Track Playbook Detail
+        GuideDetailPanel.Children.Clear();
+        var active = _guides.Tracks.FirstOrDefault(t => t.Id.Equals(_selectedGuideTrackId, StringComparison.OrdinalIgnoreCase))
+                  ?? _guides.Tracks.FirstOrDefault();
+        if (active != null)
+            BuildTrackDetailUI(active);
+
+        // 3. Glossary Grid
+        GuideGlossaryGrid.Children.Clear();
+        foreach (var g in _guides.Glossary)
+        {
+            var gCard = new Border
+            {
+                Background = new SolidColorBrush(Color.FromRgb(15, 17, 29)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(34, 40, 66)),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(12, 10, 12, 10),
+                Margin = new Thickness(0, 0, 10, 10)
+            };
+            var gs = new StackPanel();
+            gs.Children.Add(new TextBlock { Text = g.Term, FontSize = 12.2, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(Color.FromRgb(103, 232, 249)), Margin = new Thickness(0, 0, 0, 4) });
+            gs.Children.Add(new TextBlock { Text = g.PlainEnglish, FontSize = 11.4, Foreground = new SolidColorBrush(Color.FromRgb(203, 213, 225)), TextWrapping = TextWrapping.Wrap });
+            gCard.Child = gs;
+            GuideGlossaryGrid.Children.Add(gCard);
+        }
+    }
+
+    private void BuildTrackDetailUI(BuilderTrack track)
+    {
+        Color accent = TryParseColor(track.AccentHex, Color.FromRgb(139, 92, 246));
+        var studioStatus = _latestStatuses.FirstOrDefault(s => s.App.Id.Equals(track.StudioId, StringComparison.OrdinalIgnoreCase));
+        bool isInstalled = studioStatus?.IsInstalled ?? (_orchestrator.Installer.GetInstalled(track.StudioId) != null);
+        _readiness.TryGetValue(track.Id, out var rpt);
+        var doneSet = new HashSet<string>(_completedSteps.TryGetValue(track.Id, out var dl) ? dl : [], StringComparer.OrdinalIgnoreCase);
+
+        // Header Row with Primary Install / Launch CTA
+        var hdr = new DockPanel { LastChildFill = false, Margin = new Thickness(0, 0, 0, 12) };
+        var leftTitle = new StackPanel { Orientation = Orientation.Horizontal, MaxWidth = 540 };
+        leftTitle.Children.Add(new Border
+        {
+            Width = 42, Height = 42, CornerRadius = new CornerRadius(10),
+            Background = new SolidColorBrush(Color.FromArgb(40, accent.R, accent.G, accent.B)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(140, accent.R, accent.G, accent.B)),
+            BorderThickness = new Thickness(1),
+            Margin = new Thickness(0, 0, 12, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock { Text = track.Icon, FontSize = 20, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+        });
+        var titleStack = new StackPanel();
+        titleStack.Children.Add(new TextBlock { Text = track.GoalLabel, FontSize = 16.5, FontWeight = FontWeights.Bold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap });
+        titleStack.Children.Add(new TextBlock
+        {
+            Text = $"{track.Difficulty} · {track.EstimatedTime} · Output: {track.OutputArtifact}",
+            FontSize = 11.2,
+            Foreground = new SolidColorBrush(Color.FromRgb(103, 232, 249)),
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 2, 0, 0)
+        });
+        leftTitle.Children.Add(titleStack);
+        DockPanel.SetDock(leftTitle, Dock.Left);
+        hdr.Children.Add(leftTitle);
+
+        var rightBtns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        string studioId = track.StudioId;
+        if (isInstalled)
+        {
+            var btnLaunch = new Button { Content = $"▶ Launch {studioStatus?.App.Name ?? studioId}", Style = (Style)FindResource("PrimaryBtn"), Margin = new Thickness(0, 0, 8, 0) };
+            btnLaunch.Click += async (_, _) => await LaunchAppAsync(studioId);
+            rightBtns.Children.Add(btnLaunch);
+        }
+        else
+        {
+            var btnInstall = new Button { Content = $"⬇ Install {studioStatus?.App.Name ?? studioId} & Start", Style = (Style)FindResource("PrimaryBtn"), Margin = new Thickness(0, 0, 8, 0) };
+            btnInstall.Click += async (_, _) => await InstallOrUpdateAppAsync(studioId);
+            rightBtns.Children.Add(btnInstall);
+        }
+        var btnReset = new Button { Content = "↺ Reset Steps" };
+        btnReset.Click += (_, _) =>
+        {
+            _orchestrator.Installer.ResetGuideProgress(track.Id);
+            _completedSteps = _orchestrator.Installer.GetCompletedGuideSteps();
+            RenderGuidePanel();
+        };
+        rightBtns.Children.Add(btnReset);
+        DockPanel.SetDock(rightBtns, Dock.Right);
+        hdr.Children.Add(rightBtns);
+        GuideDetailPanel.Children.Add(hdr);
+
+        // Two-Column Overview: What You Build & Starter Preset vs Data Recipe
+        var overviewGrid = new UniformGrid { Columns = 2, Margin = new Thickness(0, 0, 0, 14) };
+
+        // Left: What You'll Build + Safe Starter Preset + Your PC Fit
+        var buildCard = new Border
+        {
+            Background = new SolidColorBrush(Color.FromRgb(20, 23, 39)),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(42, 49, 79)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(13),
+            Margin = new Thickness(0, 0, 10, 0)
+        };
+        var bs = new StackPanel();
+        bs.Children.Add(new TextBlock { Text = "WHAT YOU'LL ACTUALLY BUILD", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(accent), Margin = new Thickness(0, 0, 0, 5) });
+        bs.Children.Add(new TextBlock { Text = track.WhatYouBuild, FontSize = 11.8, Foreground = new SolidColorBrush(Color.FromRgb(226, 232, 240)), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 9) });
+        bs.Children.Add(new TextBlock { Text = $"Safe Starter Preset: {track.StarterPreset.Name}", FontSize = 11.5, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(Color.FromRgb(110, 231, 183)) });
+        bs.Children.Add(new TextBlock { Text = track.StarterPreset.Summary, FontSize = 11, FontFamily = new FontFamily("Consolas"), Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184)), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 8) });
+        if (rpt != null)
+        {
+            bs.Children.Add(new TextBlock { Text = $"Your PC Fit ({rpt.BadgeText}): {rpt.Advice}", FontSize = 11.2, Foreground = new SolidColorBrush(Color.FromRgb(196, 181, 253)), TextWrapping = TextWrapping.Wrap });
+        }
+        buildCard.Child = bs;
+        overviewGrid.Children.Add(buildCard);
+
+        // Right: Data Recipe
+        var dataCard = new Border
+        {
+            Background = new SolidColorBrush(Color.FromRgb(20, 23, 39)),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(42, 49, 79)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(13)
+        };
+        var ds = new StackPanel();
+        ds.Children.Add(new TextBlock { Text = "DATA RECIPE · WHAT TO GATHER", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(Color.FromRgb(103, 232, 249)), Margin = new Thickness(0, 0, 0, 5) });
+        ds.Children.Add(new TextBlock { Text = track.DataRecipe.Headline, FontSize = 13, FontWeight = FontWeights.Bold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) });
+        ds.Children.Add(new TextBlock { Text = $"Formats: {track.DataRecipe.Formats}", FontSize = 11.4, Foreground = new SolidColorBrush(Color.FromRgb(203, 213, 225)), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) });
+        ds.Children.Add(new TextBlock { Text = $"Sweet Spot: {track.DataRecipe.SweetSpot}", FontSize = 11.4, Foreground = new SolidColorBrush(Color.FromRgb(110, 231, 183)), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 5) });
+        ds.Children.Add(new TextBlock { Text = $"Avoid: {track.DataRecipe.Avoid}", FontSize = 11.3, Foreground = new SolidColorBrush(Color.FromRgb(253, 164, 175)), TextWrapping = TextWrapping.Wrap });
+        dataCard.Child = ds;
+        overviewGrid.Children.Add(dataCard);
+
+        GuideDetailPanel.Children.Add(overviewGrid);
+
+        // Progress Bar + 5 Interactive Steps
+        int done = doneSet.Count;
+        int total = Math.Max(1, track.Steps.Count);
+        var stepHdr = new DockPanel { LastChildFill = false, Margin = new Thickness(0, 0, 0, 6) };
+        stepHdr.Children.Add(new TextBlock { Text = "5 SIMPLE STEPS FROM ZERO TO PORTABLE WEIGHTS (CHECK OFF AS YOU GO)", FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(Color.FromRgb(196, 181, 253)) });
+        var pctTxt = new TextBlock { Text = $"{done} / {total} completed ({Math.Round(100.0 * done / total)}%)", FontSize = 11, FontFamily = new FontFamily("Consolas"), Foreground = new SolidColorBrush(Color.FromRgb(110, 231, 183)) };
+        DockPanel.SetDock(pctTxt, Dock.Right);
+        stepHdr.Children.Add(pctTxt);
+        GuideDetailPanel.Children.Add(stepHdr);
+
+        GuideDetailPanel.Children.Add(new ProgressBar
+        {
+            Height = 7, Minimum = 0, Maximum = total, Value = done,
+            Background = new SolidColorBrush(Color.FromRgb(9, 11, 19)),
+            Foreground = new SolidColorBrush(Color.FromRgb(16, 185, 129)),
+            BorderThickness = new Thickness(0),
+            Margin = new Thickness(0, 0, 0, 10)
+        });
+
+        foreach (var step in track.Steps)
+        {
+            bool isChecked = doneSet.Contains(step.Id);
+            var stepBox = new Border
+            {
+                Background = new SolidColorBrush(isChecked ? Color.FromRgb(14, 34, 30) : Color.FromRgb(16, 19, 32)),
+                BorderBrush = new SolidColorBrush(isChecked ? Color.FromRgb(16, 185, 129) : Color.FromRgb(36, 42, 68)),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(9),
+                Padding = new Thickness(12, 9, 12, 9),
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+
+            var contentStack = new StackPanel();
+            contentStack.Children.Add(new TextBlock
+            {
+                Text = $"Step {step.StepNumber} · {step.Title}",
+                FontSize = 12.8,
+                FontWeight = FontWeights.Bold,
+                Foreground = isChecked ? new SolidColorBrush(Color.FromRgb(110, 231, 183)) : Brushes.White,
+                TextWrapping = TextWrapping.Wrap
+            });
+            contentStack.Children.Add(new TextBlock
+            {
+                Text = step.Summary,
+                FontSize = 11.6,
+                Foreground = new SolidColorBrush(Color.FromRgb(203, 213, 225)),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 3, 0, 4)
+            });
+            contentStack.Children.Add(new TextBlock
+            {
+                Text = $"💡 Builder Tip: {step.ProTip}",
+                FontSize = 11.1,
+                Foreground = new SolidColorBrush(Color.FromRgb(103, 232, 249)),
+                TextWrapping = TextWrapping.Wrap
+            });
+
+            var cb = new CheckBox
+            {
+                IsChecked = isChecked,
+                Content = contentStack
+            };
+            string tId = track.Id;
+            string sId = step.Id;
+            cb.Checked += (_, _) => OnGuideStepToggled(tId, sId, true);
+            cb.Unchecked += (_, _) => OnGuideStepToggled(tId, sId, false);
+
+            stepBox.Child = cb;
+            GuideDetailPanel.Children.Add(stepBox);
+        }
+
+        // Common Beginner Traps
+        if (track.CommonMistakes.Count > 0)
+        {
+            GuideDetailPanel.Children.Add(new TextBlock
+            {
+                Text = "COMMON BEGINNER TRAPS — AND HOW FORGE PREVENTS THEM",
+                FontSize = 10.5,
+                FontWeight = FontWeights.Bold,
+                Foreground = new SolidColorBrush(Color.FromRgb(252, 211, 77)),
+                Margin = new Thickness(0, 8, 0, 8)
+            });
+
+            var trapGrid = new UniformGrid { Columns = Math.Min(3, track.CommonMistakes.Count) };
+            foreach (var m in track.CommonMistakes)
+            {
+                var tc = new Border
+                {
+                    Background = new SolidColorBrush(Color.FromRgb(26, 20, 30)),
+                    BorderBrush = new SolidColorBrush(Color.FromRgb(82, 54, 42)),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(9),
+                    Padding = new Thickness(11, 9, 11, 9),
+                    Margin = new Thickness(0, 0, 8, 4)
+                };
+                var ts = new StackPanel();
+                ts.Children.Add(new TextBlock { Text = $"⚠️ {m.Trap}", FontSize = 11.8, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(Color.FromRgb(252, 211, 77)), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) });
+                ts.Children.Add(new TextBlock { Text = m.WhyItHurts, FontSize = 11, Foreground = new SolidColorBrush(Color.FromRgb(203, 213, 225)), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 5) });
+                ts.Children.Add(new TextBlock { Text = $"🛡️ {m.HowForgePreventsIt}", FontSize = 11, Foreground = new SolidColorBrush(Color.FromRgb(110, 231, 183)), TextWrapping = TextWrapping.Wrap });
+                tc.Child = ts;
+                trapGrid.Children.Add(tc);
+            }
+            GuideDetailPanel.Children.Add(trapGrid);
+        }
+
+        // Where to run the finished weights
+        GuideDetailPanel.Children.Add(new Border
+        {
+            Background = new SolidColorBrush(Color.FromRgb(14, 29, 39)),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(24, 78, 104)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(9),
+            Padding = new Thickness(12, 8, 12, 8),
+            Margin = new Thickness(0, 10, 0, 0),
+            Child = new TextBlock
+            {
+                Text = $"🚀 Where Your Weights Run: {track.WhereToRun}",
+                FontSize = 11.6,
+                Foreground = new SolidColorBrush(Color.FromRgb(165, 243, 252)),
+                TextWrapping = TextWrapping.Wrap
+            }
+        });
+    }
+
+    private void OnGuideStepToggled(string trackId, string stepId, bool completed)
+    {
+        try
+        {
+            var updated = _orchestrator.Installer.SetGuideStepCompleted(trackId, stepId, completed);
+            _completedSteps[trackId] = updated;
+            RenderGuidePanel();
+        }
+        catch { }
+    }
+
+    private static Color TryParseColor(string hex, Color fallback)
+    {
+        try { return (Color)ColorConverter.ConvertFromString(hex); }
+        catch { return fallback; }
     }
 
     private void PopulateLogCombo()

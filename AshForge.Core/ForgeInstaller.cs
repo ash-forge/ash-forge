@@ -323,6 +323,50 @@ public sealed class ForgeInstaller
         return true;
     }
 
+    public Dictionary<string, List<string>> GetCompletedGuideSteps()
+    {
+        var st = LoadState();
+        var copy = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        if (st.CompletedGuideSteps != null)
+        {
+            foreach (var kv in st.CompletedGuideSteps)
+                copy[kv.Key] = kv.Value?.Distinct(StringComparer.OrdinalIgnoreCase).ToList() ?? [];
+        }
+        return copy;
+    }
+
+    public List<string> SetGuideStepCompleted(string trackId, string stepId, bool completed)
+    {
+        if (string.IsNullOrWhiteSpace(trackId)) throw new ArgumentException("trackId required.", nameof(trackId));
+        if (string.IsNullOrWhiteSpace(stepId)) throw new ArgumentException("stepId required.", nameof(stepId));
+
+        var st = LoadState();
+        st.CompletedGuideSteps ??= new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        if (!st.CompletedGuideSteps.TryGetValue(trackId, out var steps) || steps == null)
+        {
+            steps = [];
+            st.CompletedGuideSteps[trackId] = steps;
+        }
+
+        steps.RemoveAll(s => s.Equals(stepId, StringComparison.OrdinalIgnoreCase));
+        if (completed)
+            steps.Add(stepId.Trim());
+
+        SaveState(st);
+        return [.. steps];
+    }
+
+    public void ResetGuideProgress(string? trackId = null)
+    {
+        var st = LoadState();
+        st.CompletedGuideSteps ??= new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrWhiteSpace(trackId))
+            st.CompletedGuideSteps.Clear();
+        else
+            st.CompletedGuideSteps.Remove(trackId);
+        SaveState(st);
+    }
+
     public static void ExtractArchiveSafe(string archivePath, string destinationDir, CancellationToken ct = default)
     {
         Directory.CreateDirectory(destinationDir);

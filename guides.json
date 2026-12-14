@@ -1,0 +1,367 @@
+{
+  "schemaVersion": "1.0",
+  "updatedAtUtc": "2026-12-14T20:30:00Z",
+  "guidesUrl": "https://github.com/ash-forge/ash-forge/blob/main/guides.json",
+  "headline": "Build Your Own AI Models & Weights From the Ground Up",
+  "intro": "You do not need a PhD, a messy Python setup, or a $10,000 cloud contract to train real AI weights. Pick what you want to create below, check your PC readiness, follow the 5 clear steps, and walk away with a portable .safetensors or .gguf model you own forever.",
+  "tracks": [
+    {
+      "id": "vocal-forge",
+      "studioId": "vocal-forge",
+      "goalLabel": "Build My Own Voice Model",
+      "shortTitle": "First Voice Model",
+      "icon": "🎙️",
+      "accentHex": "#38BDF8",
+      "difficulty": "Beginner Friendly",
+      "estimatedTime": "15–30 min for your first working demo",
+      "outputArtifact": "Portable HavenVoiceBundle (.safetensors) & GGUF v3 (Q8_0 / BF16)",
+      "whatYouBuild": "Turn 5 to 20 minutes of your own speaking or singing into a standalone voice weights file. Your audio never leaves your machine, and the final .gguf / .safetensors model runs offline anywhere with zero subscriptions.",
+      "dataRecipe": {
+        "headline": "5–20 minutes of clean speech or singing",
+        "formats": ".wav, .m4a, .mp3, or .flac (a quiet room + phone or USB mic works great)",
+        "sweetSpot": "30–120 short clips (3–12 seconds each) with matching text transcripts",
+        "avoid": "Background music, loud fans or AC hum, distorted/clipping mic levels, or two people talking over each other"
+      },
+      "starterPreset": {
+        "name": "Safe First Voice (Quick Starter)",
+        "summary": "24 kHz mono · Flow-Matching Acoustic DiT · HavenNeuralVocoder · Export Q8_0 GGUF",
+        "minRamGb": 8,
+        "minVramGb": 0,
+        "minDiskGb": 4,
+        "cpuFriendly": true
+      },
+      "steps": [
+        {
+          "stepNumber": 1,
+          "id": "install-studio",
+          "title": "Install & Open Vocal Forge",
+          "summary": "Install the SHA-256 verified Vocal Forge binary right from Ash Forge and launch it in Desktop or Web mode.",
+          "proTip": "Pick a dedicated project folder with at least 4 GB free so your clips, shards, and exported weights stay neatly organized."
+        },
+        {
+          "stepNumber": 2,
+          "id": "capture-audio",
+          "title": "Record or Import Your Audio Clips",
+          "summary": "Record directly with your microphone or drop in .wav / .m4a / .mp3 / .flac files. Vocal Forge automatically resamples to 24 kHz, normalizes volume, and trims dead silence.",
+          "proTip": "Keep your mic 6–8 inches away and speak naturally. Even 5 minutes of crisp, consistent audio beats 2 hours of echoey recordings."
+        },
+        {
+          "stepNumber": 3,
+          "id": "profile-dataset",
+          "title": "Profile Vocal Range & Build Shards",
+          "summary": "Run the built-in Musical Vocal Range Profiler & Dataset Foundry so the model maps your natural pitch floor, ceiling, and clean clip-to-text pairs.",
+          "proTip": "Check that every clip's transcript matches the exact words spoken — clean alignment is the #1 secret to natural, non-robotic voices."
+        },
+        {
+          "stepNumber": 4,
+          "id": "train-weights",
+          "title": "Train Your Voice Weights",
+          "summary": "Start with the Safe Starter preset locally on your CPU or GPU to verify the pipeline end-to-end, or emit a 1-click CUDA / Cloud TPU training script for studio-grade runs.",
+          "proTip": "Watch the loss curve trend steadily downward. Save checkpoints along the way so you can audition and pick the clearest voice snapshot."
+        },
+        {
+          "stepNumber": 5,
+          "id": "package-export",
+          "title": "Package & Export Portable Weights",
+          "summary": "Export your finished voice into a verified HavenVoiceBundle (.safetensors) or compact Q8_0 .gguf file — ready to load offline into Haven or share.",
+          "proTip": "Q8_0 GGUF cuts file size nearly in half while keeping virtually identical voice warmth and clarity."
+        }
+      ],
+      "commonMistakes": [
+        {
+          "trap": "Training on echoey rooms or noisy fans",
+          "whyItHurts": "Neural voice weights memorize room reverb and background hiss as part of your voice timbre.",
+          "howForgePreventsIt": "Vocal Forge analyzes clipping, loudness, and silence tails during Audio Lab ingest so you catch bad clips before training."
+        },
+        {
+          "trap": "Mismatched or sloppy transcripts",
+          "whyItHurts": "If the text does not match the audio words, the attention map drifts and produces robotic or garbled cadence.",
+          "howForgePreventsIt": "Dataset Foundry checks clip duration against text length and keeps every shard cleanly indexed and auditable."
+        },
+        {
+          "trap": "Expecting studio perfection in 50 steps",
+          "whyItHurts": "Early training sounds rough or robotic before the acoustic DiT and neural vocoder converge — beginners often quit too early.",
+          "howForgePreventsIt": "Vocal Forge gives you a fast local Quick Demo to verify your dataset first, then 1-click CUDA/TPU kernel export for full convergence."
+        }
+      ],
+      "whereToRun": "Load your exported .gguf or HavenVoiceBundle straight into Haven Server, Haven Studio, or any compatible local TTS runner."
+    },
+    {
+      "id": "lora-forge",
+      "studioId": "lora-forge",
+      "goalLabel": "Teach an AI My Art Style or Character",
+      "shortTitle": "First Image / Video LoRA",
+      "icon": "🧪",
+      "accentHex": "#A78BFA",
+      "difficulty": "Beginner Friendly",
+      "estimatedTime": "20–45 min on GPU (or 1-click Cloud TPU)",
+      "outputArtifact": "Compact Kohya-compatible .safetensors LoRA weights (20–150 MB)",
+      "whatYouBuild": "Train a lightweight LoRA adapter patch (20–150 MB) that teaches existing SD 1.5, SDXL, Pony, FLUX.1, or Wan 2.1/2.2 video models your exact art style, character, or product — without retraining a giant base model from scratch.",
+      "dataRecipe": {
+        "headline": "15–40 crisp, varied images (or 10–25 short clips for video)",
+        "formats": ".png, .jpg, .webp (or .mp4 clips for Wan / LTX-2 video LoRAs)",
+        "sweetSpot": "Your subject shown from multiple angles, outfits, lighting setups, and backgrounds (512px–1024px)",
+        "avoid": "Watermarks, blurry screenshots, near-duplicate bursts of the same photo, or images with zero captions"
+      },
+      "starterPreset": {
+        "name": "Safe First LoRA (Rank 16 · Cosine LR)",
+        "summary": "Perceptual Dedup + WD14 Auto-Captioning · Rank 16 / Alpha 16 · LR 1e-4 · Kohya .safetensors",
+        "minRamGb": 16,
+        "minVramGb": 8,
+        "minDiskGb": 12,
+        "cpuFriendly": false
+      },
+      "steps": [
+        {
+          "stepNumber": 1,
+          "id": "install-studio",
+          "title": "Install & Launch LoRA Forge",
+          "summary": "Install LoRA Forge via Ash Forge and open either the Desktop Studio or browser Web UI.",
+          "proTip": "Dataset prep, deduplication, and WD14 captioning run smoothly even on a CPU-only PC before you ever touch a GPU or Cloud TPU."
+        },
+        {
+          "stepNumber": 2,
+          "id": "dedup-images",
+          "title": "Import & Deduplicate Your Images",
+          "summary": "Drop your image folder into LoRA Forge and run perceptual deduplication to strip near-identical duplicates automatically.",
+          "proTip": "20 diverse, crisp images almost always beat 200 repetitive frames."
+        },
+        {
+          "stepNumber": 3,
+          "id": "caption-trigger",
+          "title": "Auto-Caption & Set Your Trigger Word",
+          "summary": "Use built-in WD14 ONNX or Vision LLM captioning to describe every image, and prepend one unique trigger word (like 'ashstyle' or 'myhero_v1').",
+          "proTip": "Caption everything you want to stay flexible (clothing, background, lighting) so only your subject/style gets bound to the trigger word."
+        },
+        {
+          "stepNumber": 4,
+          "id": "train-lora",
+          "title": "Train with the Safe Rank-16 Preset",
+          "summary": "Start training with Rank 16, Alpha 16, and Learning Rate 1e-4 locally on your CUDA GPU, or export a self-contained Cloud TPU / GPU training bundle.",
+          "proTip": "Save a checkpoint every 2–3 epochs — the best LoRA is often epoch 6 or 8, right before overfitting starts."
+        },
+        {
+          "stepNumber": 5,
+          "id": "export-test",
+          "title": "Test & Drop Into Your Image Generator",
+          "summary": "Grab your finished .safetensors LoRA weights and test it at strength 0.7–0.9 with your trigger word in Haven Diffusion or ComfyUI.",
+          "proTip": "If outputs look stiff or copy your training photos verbatim, step back one earlier checkpoint."
+        }
+      ],
+      "commonMistakes": [
+        {
+          "trap": "Leaving near-identical duplicate photos in the folder",
+          "whyItHurts": "Duplicates make the LoRA overfit onto one exact pose or background so it stops responding to prompts.",
+          "howForgePreventsIt": "LoRA Forge runs perceptual hash deduplication up front so duplicates are caught before step 1."
+        },
+        {
+          "trap": "Not captioning backgrounds or outfits",
+          "whyItHurts": "Whatever you forget to mention in captions gets baked permanently into your trigger word.",
+          "howForgePreventsIt": "Built-in WD14 ONNX & Vision LLM captioning generates clean, editable captions in one click."
+        },
+        {
+          "trap": "Cranking learning rate too high to train faster",
+          "whyItHurts": "Aggressive learning rates burn or deep-fry image weights into neon artifacts within a few hundred steps.",
+          "howForgePreventsIt": "Safe starter presets lock in proven Cosine LR schedules and sensible Rank/Alpha ratios."
+        }
+      ],
+      "whereToRun": "Drop your exported Kohya .safetensors file directly into Haven Diffusion, ComfyUI, Forge, or Automatic1111."
+    },
+    {
+      "id": "diffusion-forge",
+      "studioId": "diffusion-forge",
+      "goalLabel": "Build My Own Image Model From Zero",
+      "shortTitle": "From-Scratch Image Model",
+      "icon": "🔥",
+      "accentHex": "#F59E0B",
+      "difficulty": "Intermediate (Step-by-Step Guided)",
+      "estimatedTime": "1–3 hours for a focused domain model",
+      "outputArtifact": "Standalone HavenBundle + GGUF v3 Clean-Room Image Weights",
+      "whatYouBuild": "Build a 100% clean-room image diffusion model from randomly initialized weights — zero third-party checkpoints required. You train your own KL-VAE compressor, text bridge, and Rectified Flow DiT strictly from your own images.",
+      "dataRecipe": {
+        "headline": "200+ clean captioned images for a focused domain (10k+ for general)",
+        "formats": ".png, .jpg, .webp paired with .txt captions (or auto-captioned inside Diffusion Forge)",
+        "sweetSpot": "Start with one focused visual domain — game sprites, icons, landscapes, textures, anime portraits, or product renders",
+        "avoid": "Random uncurated web dumps, tiny thumbnails under 256px, or jumping straight to 1024px before 256px converges"
+      },
+      "starterPreset": {
+        "name": "First Clean-Room Domain Model (4-ch VAE + Rectified Flow)",
+        "summary": "256px→512px Progressive · .dflat FP16 Latent Cache · CUDA / Vulkan / AVX2 · GGUF v3 Export",
+        "minRamGb": 16,
+        "minVramGb": 8,
+        "minDiskGb": 20,
+        "cpuFriendly": false
+      },
+      "steps": [
+        {
+          "stepNumber": 1,
+          "id": "install-studio",
+          "title": "Install & Launch Diffusion Forge",
+          "summary": "Install Diffusion Forge from Ash Forge and pick a workspace drive with at least 20 GB free for datasets, .dflat caches, and checkpoints.",
+          "proTip": "Diffusion Forge ships native CUDA, Vulkan SPIR-V, and AVX2 kernels with zero Python dependency headaches."
+        },
+        {
+          "stepNumber": 2,
+          "id": "curate-domain",
+          "title": "Curate & Caption a Focused Image Set",
+          "summary": "Gather 200+ consistent images in one visual style or domain and run built-in WD14 ONNX captioning to pair every image with clean text.",
+          "proTip": "A focused domain (like sci-fi icons or watercolor landscapes) teaches you the entire pipeline fast and produces awesome first results."
+        },
+        {
+          "stepNumber": 3,
+          "id": "vae-and-cache",
+          "title": "Train KL-VAE & Build .dflat FP16 Latent Cache",
+          "summary": "Train your 4-channel (or 16-channel FLUX-grade) KL-VAE so images compress cleanly, then pre-encode your dataset into fast .dflat FP16 latent caches.",
+          "proTip": "Pre-caching latents into .dflat files removes image decoding & VAE overhead from the loop, speeding up DiT training dramatically."
+        },
+        {
+          "stepNumber": 4,
+          "id": "train-dit",
+          "title": "Train Your Rectified Flow DiT Weights",
+          "summary": "Start at 256px to watch shapes, color palettes, and composition emerge from pure noise, then progressively step up to 512px once loss stabilizes.",
+          "proTip": "Watch the live preview gallery as steps climb — seeing pure noise evolve into your own images is the magic moment of building from scratch!"
+        },
+        {
+          "stepNumber": 5,
+          "id": "export-bundle",
+          "title": "Export HavenBundle & GGUF v3 Weights",
+          "summary": "Package your VAE, Text Encoder, and DiT into a clean-room HavenBundle or quantized GGUF v3 file ready for offline local generation.",
+          "proTip": "Keep your training recipe & dataset hash alongside the exported bundle for complete provenance."
+        }
+      ],
+      "commonMistakes": [
+        {
+          "trap": "Starting a brand-new model at 1024×1024 on day 1",
+          "whyItHurts": "1024px uses 16× more compute per step than 256px, making feedback agonizingly slow while you are still learning.",
+          "howForgePreventsIt": "Diffusion Forge supports progressive resolution training so you validate fast at 256px before scaling up."
+        },
+        {
+          "trap": "Skipping .dflat latent pre-caching",
+          "whyItHurts": "Re-encoding raw PNGs through the VAE on every epoch wastes huge amounts of GPU time and VRAM.",
+          "howForgePreventsIt": "Built-in .dflat FP16 caching pre-computes latents once and streams them cleanly during DiT training."
+        },
+        {
+          "trap": "Trying to learn everything on 15 random photos",
+          "whyItHurts": "A from-scratch image generator needs enough visual variety to learn geometry and lighting (use LoRA Forge for small 15-image sets!).",
+          "howForgePreventsIt": "Ash Forge guides you to LoRA Forge for tiny 15–40 image sets and Diffusion Forge when you want a true clean-room base model."
+        }
+      ],
+      "whereToRun": "Run your clean-room model locally in Haven Diffusion (haven-diff-server) or inspect every tensor inside ModelStudio IDE."
+    },
+    {
+      "id": "model-studio-ide",
+      "studioId": "model-studio-ide",
+      "goalLabel": "Craft, Merge & Quantize My Own LLM",
+      "shortTitle": "First Custom LLM Weights",
+      "icon": "🔬",
+      "accentHex": "#34D399",
+      "difficulty": "Beginner to Advanced",
+      "estimatedTime": "5–20 min to inspect, merge, or quantize",
+      "outputArtifact": "Custom GGUF / SafeTensors LLM Weights + Verified Chat Template",
+      "whatYouBuild": "Open the hood on Large Language Models and see every layer and tensor with zero mystery. Inspect up to 400+ GB models in under 309ms, blend two compatible models via SLERP merging, fix or customize chat templates, and quantize down so your custom LLM flies on your own hardware.",
+      "dataRecipe": {
+        "headline": "Any .gguf, .safetensors, or .onnx model file (start with 1B–8B)",
+        "formats": ".gguf, .safetensors, .onnx (opened instantaneously via zero-copy MemoryMappedFile)",
+        "sweetSpot": "Start with a 1B–8B checkpoint so merging, template verification, and Q4_K_M / Q8_0 quantization finishes in minutes",
+        "avoid": "Merging two models with different architectures/layer counts, or quantizing tiny models below 4-bit without testing prompts"
+      },
+      "starterPreset": {
+        "name": "First Custom LLM (Inspect → Template → Q4_K_M / Q8_0)",
+        "summary": "Zero-Copy Tensor Inspector · Safe SLERP Merge · Jinja2 Chat Template Editor · GGUF Export",
+        "minRamGb": 16,
+        "minVramGb": 0,
+        "minDiskGb": 16,
+        "cpuFriendly": true
+      },
+      "steps": [
+        {
+          "stepNumber": 1,
+          "id": "install-studio",
+          "title": "Install & Launch ModelStudio IDE",
+          "summary": "Install ModelStudio IDE right from Ash Forge — no Python packages or heavy runtime downloads required.",
+          "proTip": "Zero-copy MemoryMappedFile inspection lets you open giant 70B–400B checkpoints without loading the whole file into RAM."
+        },
+        {
+          "stepNumber": 2,
+          "id": "inspect-tensors",
+          "title": "Open & Inspect Your First Model File",
+          "summary": "Open any .gguf or .safetensors model to see its exact parameter count, layer shapes, quantization types, tokenizer, and metadata.",
+          "proTip": "Seeing the actual list of layer weights demystifies LLMs instantly — it is just organized matrices of numbers plus a vocabulary table."
+        },
+        {
+          "stepNumber": 3,
+          "id": "edit-template",
+          "title": "Verify or Customize the Jinja2 Chat Template",
+          "summary": "Inspect and edit the embedded Jinja2 chat template so system prompts, assistant identity, and tool-calling markers format cleanly.",
+          "proTip": "A single mismatched end-of-turn token is the #1 reason custom models ramble forever — ModelStudio lets you verify it visually."
+        },
+        {
+          "stepNumber": 4,
+          "id": "merge-or-quant",
+          "title": "SLERP Merge or Quantize Your Custom Weights",
+          "summary": "Blend two compatible models with smooth SLERP interpolation, or quantize heavy FP16/BF16 weights into fast Q8_0 or Q4_K_M.",
+          "proTip": "Q8_0 keeps near-lossless accuracy while cutting size in half; Q4_K_M cuts size by ~70% so larger models fit comfortably on home GPUs."
+        },
+        {
+          "stepNumber": 5,
+          "id": "publish-run",
+          "title": "Export & Run Locally in Haven or Ollama",
+          "summary": "Save your finished custom GGUF weights and load them straight into haven.cpp, Haven Server, Ollama, or Hugging Face.",
+          "proTip": "Always run 5–10 quick sanity prompts on your newly exported GGUF to verify stop tokens and reasoning quality."
+        }
+      ],
+      "commonMistakes": [
+        {
+          "trap": "Broken Jinja2 chat template or missing stop token",
+          "whyItHurts": "Even perfect weights will hallucinate or loop endlessly if the prompt wrapper does not match what the model expects.",
+          "howForgePreventsIt": "ModelStudio IDE exposes and validates the embedded Jinja2 template right beside the model metadata."
+        },
+        {
+          "trap": "Trying to merge models from different architectures",
+          "whyItHurts": "SLERP math requires identical tensor shapes and layer counts between both parent models.",
+          "howForgePreventsIt": "ModelStudio IDE checks tensor dimensions and architecture compatibility up front before writing bytes."
+        },
+        {
+          "trap": "Over-quantizing a tiny 1B–3B model to 2-bit",
+          "whyItHurts": "Small models have very little spare precision — extreme 2-bit compression degrades coherence sharply.",
+          "howForgePreventsIt": "Stick to Q8_0 or Q4_K_M on models under 8B; reserve ultra-low-bit quants for larger 24B–70B+ checkpoints."
+        }
+      ],
+      "whereToRun": "Serve your custom GGUF weights natively in haven.cpp, Haven Server, Ollama, or llama.cpp."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Weights (.safetensors / .gguf)",
+      "plainEnglish": "Just a file full of learned numbers. When you 'train a model', your computer nudges those numbers over and over until outputs match your examples. Whoever holds the weights file owns the model."
+    },
+    {
+      "term": "Dataset",
+      "plainEnglish": "The examples you teach your model with — voice clips + transcripts, images + captions, or clean text. A small, clean dataset almost always beats a giant messy one."
+    },
+    {
+      "term": "Step & Epoch",
+      "plainEnglish": "One Step is looking at a small batch of examples and adjusting weights once. One Epoch is completing one full pass through your entire dataset."
+    },
+    {
+      "term": "Loss",
+      "plainEnglish": "The model's 'mistake score'. It starts high and drops smoothly as the model learns. If loss spikes to NaN or stalls flat, lower your learning rate or inspect your dataset labels."
+    },
+    {
+      "term": "Checkpoint",
+      "plainEnglish": "A saved snapshot of your weights mid-training. If you accidentally train too long (overfitting), you can always grab an earlier, cleaner checkpoint."
+    },
+    {
+      "term": "Quantization (BF16 → Q8_0 / Q4_K_M)",
+      "plainEnglish": "Compressing weights from heavy 16-bit numbers into compact 8-bit or 4-bit numbers so your model runs 2–4× faster on a normal laptop or home GPU with minimal quality loss."
+    },
+    {
+      "term": ".safetensors vs .gguf",
+      "plainEnglish": ".safetensors is the safe, standard format for training & sharing raw weights. .gguf bundles weights, metadata, and tokenizer into one fast file built for local engines like haven.cpp and haven-diffusion."
+    },
+    {
+      "term": "LoRA vs From-Scratch Model",
+      "plainEnglish": "A LoRA is a compact 20–150 MB weights patch that teaches an existing model your style or character quickly. A From-Scratch Model trains every single weight from zero on your own dataset for 100% clean-room ownership."
+    }
+  ]
+}

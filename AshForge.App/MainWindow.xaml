@@ -208,6 +208,34 @@
             </Setter>
         </Style>
 
+        <!-- Sleek Dark CheckBox for Guided Checklists -->
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#F8FAFC" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
+                            <Border x:Name="Box" Width="20" Height="20" CornerRadius="5" Background="#090B13" BorderBrush="#4C2E96" BorderThickness="1.5" Margin="0,1,10,0">
+                                <TextBlock x:Name="CheckMark" Text="✓" Foreground="#07070C" FontWeight="Black" FontSize="12.5" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+                            </Border>
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Box" Property="Background" Value="#10B981" />
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#34D399" />
+                                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#8B5CF6" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- Sleek Dark ScrollBar -->
         <Style TargetType="ScrollBar">
             <Setter Property="Width" Value="9" />
@@ -258,7 +286,7 @@
                         </Border>
                         <TextBlock Text="Ash Forge" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC" VerticalAlignment="Center" />
                         <Border Background="#1B1733" BorderBrush="#4C2E96" BorderThickness="1" CornerRadius="9" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="v1.0.1 · Sovereign Studio Orchestrator" FontSize="10.5" Foreground="#C4B5FD" FontFamily="Consolas" />
+                            <TextBlock Text="v1.1.0 · Sovereign Studio Orchestrator" FontSize="10.5" Foreground="#C4B5FD" FontFamily="Consolas" />
                         </Border>
                     </StackPanel>
 
@@ -284,6 +312,7 @@
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Top">
                             <TextBlock Text="ASH FORGE HUB" FontSize="10" FontWeight="Bold" Foreground="#64748B" Margin="10,0,0,10" />
+                            <Button x:Name="NavGuide" Style="{StaticResource NavBtn}" Content="✨  Start Here (Guide)" Click="OnNavClick" Tag="guide" />
                             <Button x:Name="NavCatalog" Style="{StaticResource NavBtn}" Content="🔥  Studio Catalog" Click="OnNavClick" Tag="catalog" />
                             <Button x:Name="NavUpdates" Style="{StaticResource NavBtn}" Content="🔄  Update Manager" Click="OnNavClick" Tag="updates" />
                             <Button x:Name="NavLogs" Style="{StaticResource NavBtn}" Content="📜  Process Logs &amp; CLI" Click="OnNavClick" Tag="logs" />
@@ -309,6 +338,65 @@
 
                 <!-- Right Panels -->
                 <Grid Grid.Column="1" Margin="18,16">
+                    <!-- PANEL 0: START HERE / FIRST-TIME MODEL BUILDER GUIDE -->
+                    <ScrollViewer x:Name="PanelGuide" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="0,0,8,16">
+                            <DockPanel Margin="0,0,0,12" LastChildFill="False">
+                                <StackPanel DockPanel.Dock="Left" MaxWidth="620">
+                                    <TextBlock x:Name="GuideHeadlineText" Text="Build Your Own AI Models &amp; Weights From the Ground Up" FontSize="19" FontWeight="Bold" Foreground="#F8FAFC" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="GuideIntroText" Text="Pick what you want to create below, check your PC readiness, and follow 5 simple steps to own your first portable .safetensors or .gguf weights." FontSize="12.2" Foreground="#94A3B8" Margin="0,3,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                                    <Button Content="🔍 guides.json (GitHub) ↗" Margin="0,0,8,0" Click="OnInspectGuidesGitHubClick" />
+                                    <Button Content="↻ Re-check PC" Click="OnRefreshHardwareClick" />
+                                </StackPanel>
+                            </DockPanel>
+
+                            <!-- PC Hardware Readiness Card -->
+                            <Border Background="#111526" BorderBrush="#2A355B" BorderThickness="1" CornerRadius="12" Padding="14,11" Margin="0,0,0,14">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="40" Height="40" CornerRadius="10" Background="#162A3E" BorderBrush="#06B6D4" BorderThickness="1" Margin="0,0,12,0" VerticalAlignment="Top">
+                                        <TextBlock Text="💻" FontSize="19" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1">
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                            <TextBlock Text="YOUR PC READINESS CHECK" FontSize="10.5" FontWeight="Bold" Foreground="#67E8F9" VerticalAlignment="Center" />
+                                            <Border Background="#132533" BorderBrush="#1E4B63" BorderThickness="1" CornerRadius="8" Padding="8,2" Margin="10,0,0,0">
+                                                <TextBlock x:Name="HardwareSpecsPill" Text="Detecting hardware..." FontFamily="Consolas" FontSize="10.5" Foreground="#E2E8F0" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock x:Name="HardwareSummaryText" Text="Scanning CPU SIMD, RAM, GPU, and free disk space..." FontSize="12" Foreground="#CBD5E1" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <!-- Progress Banner mirrored inside Guide when installing -->
+                            <Border x:Name="GuideProgressBanner" Visibility="Collapsed" Background="#14182B" BorderBrush="#4C2E96" BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock x:Name="GuideProgressLabel" Text="Installing studio..." FontSize="12" Foreground="#E2E8F0" Margin="0,0,0,6" />
+                                    <ProgressBar x:Name="GuideProgressBar" Height="8" Minimum="0" Maximum="100" Value="0" Background="#090B13" Foreground="#8B5CF6" BorderThickness="0" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Track Selector -->
+                            <TextBlock Text="STEP 0 · WHAT DO YOU WANT TO BUILD FIRST?" FontSize="10.5" FontWeight="Bold" Foreground="#A78BFA" Margin="0,0,0,8" />
+                            <UniformGrid x:Name="GuideTrackPickerGrid" Columns="4" Margin="0,0,0,14" />
+
+                            <!-- Active Track Playbook Container -->
+                            <Border x:Name="GuideDetailHost" Background="{StaticResource BrushCard}" BorderBrush="#2B3254" BorderThickness="1" CornerRadius="14" Padding="16" Margin="0,0,0,14">
+                                <StackPanel x:Name="GuideDetailPanel" />
+                            </Border>
+
+                            <!-- Plain-English Models & Weights 101 Glossary -->
+                            <TextBlock Text="MODELS &amp; WEIGHTS 101 · ZERO-JARGON GLOSSARY" FontSize="10.5" FontWeight="Bold" Foreground="#67E8F9" Margin="0,2,0,8" />
+                            <UniformGrid x:Name="GuideGlossaryGrid" Columns="2" />
+                        </StackPanel>
+                    </ScrollViewer>
+
                     <!-- PANEL 1: STUDIO CATALOG -->
                     <ScrollViewer x:Name="PanelCatalog" VerticalScrollBarVisibility="Auto">
                         <StackPanel>

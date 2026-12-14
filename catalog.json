@@ -1,23 +1,23 @@
 {
   "schemaVersion": "1.0",
-  "updatedAtUtc": "2026-12-14T19:20:00Z",
+  "updatedAtUtc": "2026-12-14T20:30:00Z",
   "catalogUrl": "https://github.com/ash-forge/ash-forge/blob/main/catalog.json",
   "orchestrator": {
     "repo": "ash-forge/ash-forge",
-    "latestVersion": "v1.0.1",
-    "minRecommendedVersion": "v1.0.1",
+    "latestVersion": "v1.1.0",
+    "minRecommendedVersion": "v1.1.0",
     "releaseUrl": "https://github.com/ash-forge/ash-forge/releases/latest",
     "windowsSetupPattern": "AshForge-Setup-*-win-x64.exe",
     "windowsZipPattern": "AshForge-*-win-x64.zip",
     "linuxZipPattern": "AshForge-*-linux-x64.zip",
-    "notes": "Ash Forge v1.0.1 switches catalog.json exclusively to GitHub-backed commit-auditable manifests with SHA-256 / Git blob verification and updates all Forge repos to the ash-forge GitHub organization."
+    "notes": "Ash Forge v1.1.0 introduces the interactive Start Here First-Time Builder Guide (open GitHub-hosted guides.json), Local PC Hardware Readiness Advisor (ash-forge doctor), persisted 5-step build checklists, and plain-English Models & Weights 101 glossary."
   },
   "announcements": [
     {
-      "id": "ash-forge-launch",
+      "id": "ash-forge-beginner-guide",
       "level": "info",
-      "title": "Ash Forge Studio Catalog Live",
-      "message": "Vocal Forge v0.3.0, Diffusion Forge v0.5.0, LoRA Forge v0.4.4, and ModelStudio IDE v2.0.0 are available for 1-click SHA-256 verified install."
+      "title": "New in v1.1.0: First-Time Model Builder Playbook & Hardware Doctor",
+      "message": "Open Start Here to check your PC hardware readiness, see exact dataset recipes, avoid common training traps, and check off 5 guided steps from zero to your own portable .safetensors & GGUF weights."
     }
   ],
   "apps": [

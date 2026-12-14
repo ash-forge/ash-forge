@@ -30,6 +30,8 @@ public static class Program
             {
                 "catalog" or "status" => await RunStatusAsync(orch, HasFlag(rest, "--refresh"), HasFlag(rest, "--json")),
                 "manifest" => await RunManifestAsync(orch, HasFlag(rest, "--refresh")),
+                "doctor" or "hardware" => await RunDoctorAsync(orch, HasFlag(rest, "--json")),
+                "guide" or "guides" or "learn" => await RunGuideAsync(orch, rest),
                 "check-updates" => await RunStatusAsync(orch, refresh: true, json: HasFlag(rest, "--json")),
                 "install" or "update" => await RunInstallAsync(orch, rest),
                 "update-all" => await RunUpdateAllAsync(orch),
@@ -52,6 +54,111 @@ public static class Program
     {
         var m = await orch.Manifests.GetManifestAsync(refresh);
         Console.WriteLine(JsonSerializer.Serialize(m, PrettyJson));
+        return 0;
+    }
+
+    private static async Task<int> RunDoctorAsync(ForgeOrchestrator orch, bool json)
+    {
+        var guides = await orch.Guides.GetGuidesAsync(false);
+        var hw = orch.GetHardwareProfile(forceRefresh: true);
+        var readiness = orch.EvaluateTrackReadiness(guides, forceHardwareRefresh: false);
+
+        if (json)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new { hardware = hw, readiness }, PrettyJson));
+            return 0;
+        }
+
+        Console.WriteLine($"Ash Forge Hardware Readiness Doctor (v{ForgeCatalog.OrchestratorVersion})");
+        Console.WriteLine(new string('=', 86));
+        Console.WriteLine($"OS / CPU  : {hw.OsName} ({hw.Architecture}) · {hw.CpuCores} threads ({hw.SimdLabel})");
+        Console.WriteLine($"RAM / Disk: {hw.TotalRamGb:F1} GB RAM · {hw.FreeDiskGb:F1} GB free on {hw.DiskRoot}");
+        Console.WriteLine($"GPU       : {hw.GpuName}" + (hw.GpuVramGb > 0 ? $" ({hw.GpuVramGb:F1} GB VRAM)" : "") + (hw.HasCuda ? " [CUDA Ready]" : ""));
+        Console.WriteLine($"FFmpeg    : {(hw.HasFfmpeg ? "Detected on PATH" : "Not detected (optional; Vocal Forge decodes WAV/M4A/MP3/FLAC natively)")}");
+        Console.WriteLine();
+        Console.WriteLine($"Summary   : {hw.FriendlySummary}");
+        Console.WriteLine(new string('-', 86));
+        foreach (var t in guides.Tracks)
+        {
+            var r = readiness[t.Id];
+            Console.WriteLine($"  {t.ShortTitle,-26} | {r.BadgeText,-28} | Studio: {t.StudioId}");
+            Console.WriteLine($"     {r.Advice}");
+        }
+        return 0;
+    }
+
+    private static async Task<int> RunGuideAsync(ForgeOrchestrator orch, string[] args)
+    {
+        bool refresh = HasFlag(args, "--refresh");
+        bool json = HasFlag(args, "--json");
+        string? trackId = args.FirstOrDefault(a => !a.StartsWith('-'));
+
+        var guides = await orch.Guides.GetGuidesAsync(refresh);
+        var hw = orch.GetHardwareProfile(false);
+        var readiness = orch.EvaluateTrackReadiness(guides, false);
+
+        if (json)
+        {
+            object payload = string.IsNullOrWhiteSpace(trackId)
+                ? new { guides, hardware = hw, readiness }
+                : new
+                {
+                    track = guides.Tracks.FirstOrDefault(t => t.Id.Equals(trackId, StringComparison.OrdinalIgnoreCase) || t.StudioId.Equals(trackId, StringComparison.OrdinalIgnoreCase)),
+                    hardware = hw
+                };
+            Console.WriteLine(JsonSerializer.Serialize(payload, PrettyJson));
+            return 0;
+        }
+
+        if (string.IsNullOrWhiteSpace(trackId))
+        {
+            Console.WriteLine($"Ash Forge First-Time Builder Playbook  |  Source: {guides.Source}");
+            Console.WriteLine(guides.Headline);
+            Console.WriteLine(new string('=', 86));
+            Console.WriteLine(guides.Intro);
+            Console.WriteLine();
+            foreach (var t in guides.Tracks)
+            {
+                var r = readiness[t.Id];
+                Console.WriteLine($"  [{t.Id}] {t.GoalLabel}  ({t.Difficulty} · {t.EstimatedTime})");
+                Console.WriteLine($"     Readiness : {r.BadgeText}");
+                Console.WriteLine($"     Data Need : {t.DataRecipe.Headline}");
+                Console.WriteLine($"     Output    : {t.OutputArtifact}");
+                Console.WriteLine($"     Run Guide : ash-forge guide {t.Id}");
+                Console.WriteLine();
+            }
+            return 0;
+        }
+
+        var track = guides.Tracks.FirstOrDefault(t =>
+            t.Id.Equals(trackId, StringComparison.OrdinalIgnoreCase) ||
+            t.StudioId.Equals(trackId, StringComparison.OrdinalIgnoreCase));
+        if (track == null)
+        {
+            Console.Error.WriteLine($"Unknown builder guide '{trackId}'. Available guides: {string.Join(", ", guides.Tracks.Select(t => t.Id))}");
+            return 2;
+        }
+
+        var tr = readiness[track.Id];
+        Console.WriteLine($"{track.GoalLabel} ({track.ShortTitle})");
+        Console.WriteLine($"Studio: {track.StudioId}  |  Difficulty: {track.Difficulty}  |  Time: {track.EstimatedTime}");
+        Console.WriteLine($"Your PC: {tr.BadgeText} — {tr.Advice}");
+        Console.WriteLine(new string('=', 86));
+        Console.WriteLine($"WHAT YOU WILL BUILD:\n  {track.WhatYouBuild}\n  Output Weights: {track.OutputArtifact}");
+        Console.WriteLine($"\nDATA RECIPE:\n  Need  : {track.DataRecipe.Headline}\n  Files : {track.DataRecipe.Formats}\n  Ideal : {track.DataRecipe.SweetSpot}\n  Avoid : {track.DataRecipe.Avoid}");
+        Console.WriteLine($"\nSAFE STARTER PRESET:\n  {track.StarterPreset.Name}\n  {track.StarterPreset.Summary}");
+        Console.WriteLine("\n5 STEPS FROM ZERO TO WEIGHTS:");
+        foreach (var step in track.Steps)
+        {
+            Console.WriteLine($"  {step.StepNumber}. {step.Title}");
+            Console.WriteLine($"     {step.Summary}");
+            Console.WriteLine($"     Tip: {step.ProTip}");
+        }
+        Console.WriteLine("\nCOMMON TRAPS TO AVOID:");
+        foreach (var m in track.CommonMistakes)
+            Console.WriteLine($"  - {m.Trap}: {m.WhyItHurts} -> {m.HowForgePreventsIt}");
+        Console.WriteLine($"\nWHERE TO RUN IT:\n  {track.WhereToRun}");
+        Console.WriteLine($"\nNEXT COMMAND:\n  ash-forge install {track.StudioId} && ash-forge launch {track.StudioId}");
         return 0;
     }
 
@@ -212,6 +319,8 @@ Ash Forge v{ForgeCatalog.OrchestratorVersion} — Sovereign AI Creation Studio O
 Copyright (C) 2026 Daniel Elliott / Barrer Software (AGPLv3 OR Commercial)
 
 Commands:
+  ash-forge doctor [--json]                                    Check PC hardware readiness for building models locally
+  ash-forge guide [studio-id] [--refresh] [--json]             Interactive first-time builder playbook (steps, recipes & tips)
   ash-forge status [--refresh] [--json] [--catalog <url|file>] List all studios, versions & updates
   ash-forge manifest [--refresh]                               Print active remote/cached catalog.json manifest
   ash-forge check-updates                                      Refresh catalog.json & GitHub Releases across all studios

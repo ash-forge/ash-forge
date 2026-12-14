@@ -62,10 +62,13 @@ public sealed class ForgeOrchestrator : IDisposable
     public ForgeInstaller Installer { get; }
     public GitHubReleaseClient Releases { get; }
     public CatalogManifestClient Manifests { get; }
+    public BuilderGuideClient Guides { get; }
 
     private readonly ConcurrentDictionary<string, ManagedAppProcess> _procs = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, MutableJob> _jobs = new(StringComparer.OrdinalIgnoreCase);
     private readonly HttpClient _healthHttp = new() { Timeout = TimeSpan.FromMilliseconds(1400) };
+    private HardwareProfile? _cachedHardware;
+    private readonly object _hwLock = new();
 
     public event Action<string, string>? AppLogReceived;
 
@@ -73,7 +76,9 @@ public sealed class ForgeOrchestrator : IDisposable
         string? rootDir = null,
         HttpMessageHandler? customGitHubHandler = null,
         string? catalogOverride = null,
-        HttpMessageHandler? customCatalogHandler = null)
+        HttpMessageHandler? customCatalogHandler = null,
+        string? guidesOverride = null,
+        HttpMessageHandler? customGuidesHandler = null)
     {
         Installer = new ForgeInstaller(rootDir);
         string cacheDir = Path.Combine(Installer.RootDir, "cache");
@@ -82,6 +87,27 @@ public sealed class ForgeOrchestrator : IDisposable
             : Installer.LoadState().CustomCatalogUrl;
         Releases = new GitHubReleaseClient(cacheDir, customHandler: customGitHubHandler);
         Manifests = new CatalogManifestClient(cacheDir, effectiveCatalog, customHandler: customCatalogHandler);
+        Guides = new BuilderGuideClient(cacheDir, guidesOverride, customHandler: customGuidesHandler ?? customCatalogHandler);
+    }
+
+    public HardwareProfile GetHardwareProfile(bool forceRefresh = false)
+    {
+        lock (_hwLock)
+        {
+            if (forceRefresh || _cachedHardware == null)
+                _cachedHardware = HardwareAdvisor.Probe(Installer.RootDir);
+            return _cachedHardware;
+        }
+    }
+
+    public IReadOnlyDictionary<string, TrackReadinessReport> EvaluateTrackReadiness(BuilderGuideManifest? guides = null, bool forceHardwareRefresh = false)
+    {
+        var hw = GetHardwareProfile(forceHardwareRefresh);
+        var manifest = guides ?? Guides.Current;
+        var dict = new Dictionary<string, TrackReadinessReport>(StringComparer.OrdinalIgnoreCase);
+        foreach (var track in manifest.Tracks)
+            dict[track.Id] = HardwareAdvisor.EvaluateTrack(hw, track);
+        return dict;
     }
 
     public ForgeAppDefinition? FindApp(string appId) =>
@@ -451,5 +477,6 @@ public sealed class ForgeOrchestrator : IDisposable
         _healthHttp.Dispose();
         Releases.Dispose();
         Manifests.Dispose();
+        Guides.Dispose();
     }
 }

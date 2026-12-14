@@ -30,6 +30,9 @@ public static class TestRunner
             RunTest("LocalBuildLinkAndNeverDeletesUserSourceDir", () => TestLocalLinkAndSafeUnlink(tempRoot));
             RunTest("EmbeddedWebHubApiServerAndAuthGuard", () => TestApiServerAsync(tempRoot).GetAwaiter().GetResult());
             RunTest("CatalogManifestDynamicStudiosSanitizationAndSelfUpdate", () => TestCatalogManifestAndSelfUpdateAsync(tempRoot).GetAwaiter().GetResult());
+            RunTest("BuilderGuidesParsingSanitizationAndEmbeddedDefault", () => TestBuilderGuidesAsync(tempRoot).GetAwaiter().GetResult());
+            RunTest("HardwareAdvisorAndTrackReadinessEvaluation", () => TestHardwareAdvisor(tempRoot));
+            RunTest("GuideChecklistProgressPersistenceAndApiEndpoints", () => TestGuideProgressAndApiAsync(tempRoot).GetAwaiter().GetResult());
         }
         finally
         {
@@ -326,6 +329,141 @@ public static class TestRunner
         var selfUpd = await orch.GetSelfUpdateStatusAsync(forceRefresh: true);
         Assert(selfUpd.UpdateAvailable && selfUpd.LatestVersion == "v1.2.0",
             $"Expected orchestrator self-update to v1.2.0, got avail={selfUpd.UpdateAvailable} latest={selfUpd.LatestVersion}");
+    }
+
+    private static async Task TestBuilderGuidesAsync(string tempRoot)
+    {
+        // Embedded default guides.json must load cleanly with all 4 studio tracks and glossary
+        var embedded = BuilderGuideClient.LoadEmbeddedDefault();
+        Assert(embedded.Tracks.Count == 4, $"Expected 4 embedded builder tracks, got {embedded.Tracks.Count}");
+        Assert(embedded.Glossary.Count >= 5, $"Expected plain-English glossary items, got {embedded.Glossary.Count}");
+        Assert(embedded.Tracks.All(t => t.Steps.Count == 5 && t.CommonMistakes.Count >= 2), "Each track must have 5 steps and common traps");
+
+        // Repo guides.json must parse cleanly
+        string repoGuides = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "guides.json"));
+        if (File.Exists(repoGuides))
+        {
+            var parsedRepo = BuilderGuideClient.TryParseAndSanitize(File.ReadAllText(repoGuides), "repo");
+            Assert(parsedRepo != null && parsedRepo.Tracks.Count == 4, "Repo guides.json failed validation");
+        }
+
+        // Malicious track IDs and non-GitHub guidesUrl must be sanitized
+        string badJson = """
+        {
+          "schemaVersion": "1.0",
+          "guidesUrl": "https://evil.example/guides.json",
+          "headline": "Custom",
+          "intro": "Intro",
+          "tracks": [
+            {
+              "id": "../bad",
+              "studioId": "vocal-forge",
+              "goalLabel": "Bad",
+              "shortTitle": "Bad",
+              "icon": "X",
+              "accentHex": "not-a-hex",
+              "difficulty": "Easy",
+              "estimatedTime": "5m",
+              "outputArtifact": "x",
+              "whatYouBuild": "x",
+              "dataRecipe": { "headline": "x", "formats": "x", "sweetSpot": "x", "avoid": "x" },
+              "starterPreset": { "name": "x", "summary": "x", "minRamGb": 4, "minVramGb": 0, "minDiskGb": 1, "cpuFriendly": true },
+              "steps": [{ "stepNumber": 1, "id": "s1", "title": "T", "summary": "S", "proTip": "P" }],
+              "commonMistakes": [],
+              "whereToRun": "Haven"
+            },
+            {
+              "id": "music-starter",
+              "studioId": "musical-forge",
+              "goalLabel": "Build My First Music Model",
+              "shortTitle": "First Music Model",
+              "icon": "🎵",
+              "accentHex": "invalid",
+              "difficulty": "Beginner",
+              "estimatedTime": "20m",
+              "outputArtifact": ".gguf",
+              "whatYouBuild": "Custom music weights",
+              "dataRecipe": { "headline": "10 tracks", "formats": ".wav", "sweetSpot": "clean", "avoid": "clipped" },
+              "starterPreset": { "name": "Starter", "summary": "Safe", "minRamGb": 8, "minVramGb": 0, "minDiskGb": 4, "cpuFriendly": true },
+              "steps": [{ "stepNumber": 1, "id": "install-step", "title": "Install", "summary": "Install it", "proTip": "Tip" }],
+              "commonMistakes": [],
+              "whereToRun": "Haven"
+            }
+          ],
+          "glossary": []
+        }
+        """;
+        string overrideFile = Path.Combine(tempRoot, "custom_guides.json");
+        File.WriteAllText(overrideFile, badJson, Encoding.UTF8);
+
+        using var client = new BuilderGuideClient(Path.Combine(tempRoot, "g_cache"), overrideFile, customHandler: new OfflineStubHandler());
+        var loaded = await client.GetGuidesAsync(forceRefresh: true);
+        Assert(loaded.Tracks.Count == 1 && loaded.Tracks[0].Id == "music-starter", "Malicious track ID was not filtered");
+        Assert(loaded.Tracks[0].AccentHex == "#8B5CF6", "Invalid accent hex did not fallback safely");
+        Assert(loaded.GuidesUrl == BuilderGuideClient.GitHubBrowseUrl, "Non-GitHub guidesUrl was not forced back to GitHub");
+    }
+
+    private static void TestHardwareAdvisor(string tempRoot)
+    {
+        var hw = HardwareAdvisor.Probe(tempRoot);
+        Assert(hw.CpuCores >= 1, "CpuCores invalid");
+        Assert(hw.TotalRamGb > 0, "TotalRamGb invalid");
+        Assert(!string.IsNullOrWhiteSpace(hw.FriendlySummary), "FriendlySummary missing");
+
+        var guides = BuilderGuideClient.LoadEmbeddedDefault();
+        var vocalTrack = guides.Tracks.First(t => t.Id == "vocal-forge");
+        var loraTrack = guides.Tracks.First(t => t.Id == "lora-forge");
+
+        // CPU-only machine with 32 GB RAM -> vocal-forge cpu-ready, lora-forge hybrid-cloud
+        var cpuPc = new HardwareProfile("Windows", "X64", 16, "AVX2", 32, 200, "C:\\", false, "CPU only", 0, false, false, "ok");
+        Assert(HardwareAdvisor.EvaluateTrack(cpuPc, vocalTrack).Status == "cpu-ready", "Expected cpu-ready for vocal-forge on CPU PC");
+        Assert(HardwareAdvisor.EvaluateTrack(cpuPc, loraTrack).Status == "hybrid-cloud", "Expected hybrid-cloud for lora-forge on CPU PC");
+
+        // RTX 16 GB GPU machine -> both gpu-ready
+        var gpuPc = new HardwareProfile("Windows", "X64", 16, "AVX2", 64, 500, "C:\\", true, "NVIDIA RTX 4080", 16, true, true, "ok");
+        Assert(HardwareAdvisor.EvaluateTrack(gpuPc, vocalTrack).Status == "gpu-ready", "Expected gpu-ready for vocal-forge on GPU PC");
+        Assert(HardwareAdvisor.EvaluateTrack(gpuPc, loraTrack).Status == "gpu-ready", "Expected gpu-ready for lora-forge on GPU PC");
+
+        // Low disk (< 4 GB) -> low-disk warning
+        var lowDiskPc = gpuPc with { FreeDiskGb = 1.5 };
+        Assert(HardwareAdvisor.EvaluateTrack(lowDiskPc, vocalTrack).Status == "low-disk", "Expected low-disk warning");
+    }
+
+    private static async Task TestGuideProgressAndApiAsync(string tempRoot)
+    {
+        using var orch = new ForgeOrchestrator(
+            Path.Combine(tempRoot, "guide_api_root"),
+            customGitHubHandler: new OfflineStubHandler(),
+            customCatalogHandler: new OfflineStubHandler());
+
+        await using var server = new AshForgeApiServer(orch, "127.0.0.1", 0);
+        server.Start();
+        using var http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{server.Port}") };
+
+        // GET /api/hardware
+        using var hwDoc = JsonDocument.Parse(await http.GetStringAsync("/api/hardware"));
+        Assert(hwDoc.RootElement.GetProperty("ok").GetBoolean() &&
+               hwDoc.RootElement.GetProperty("hardware").GetProperty("CpuCores").GetInt32() >= 1,
+            "/api/hardware invalid");
+
+        // POST /api/guides/progress -> persists to state.json
+        using var progResp = await http.PostAsync("/api/guides/progress", new StringContent(
+            JsonSerializer.Serialize(new { track_id = "vocal-forge", step_id = "install-studio", completed = true }),
+            Encoding.UTF8, "application/json"));
+        progResp.EnsureSuccessStatusCode();
+
+        // GET /api/guides reflects persisted completed step
+        using var gDoc = JsonDocument.Parse(await http.GetStringAsync("/api/guides"));
+        Assert(gDoc.RootElement.GetProperty("ok").GetBoolean(), "/api/guides ok=false");
+        Assert(gDoc.RootElement.GetProperty("guides").GetProperty("Tracks").GetArrayLength() == 4, "/api/guides expected 4 tracks");
+        var completed = gDoc.RootElement.GetProperty("completed_steps").GetProperty("vocal-forge");
+        Assert(completed.GetArrayLength() == 1 && completed[0].GetString() == "install-studio", "Guide progress did not persist");
+
+        // POST /api/guides/reset clears track progress
+        using var resetResp = await http.PostAsync("/api/guides/reset", new StringContent(
+            JsonSerializer.Serialize(new { track_id = "vocal-forge" }), Encoding.UTF8, "application/json"));
+        resetResp.EnsureSuccessStatusCode();
+        Assert(!orch.Installer.GetCompletedGuideSteps().ContainsKey("vocal-forge"), "Guide reset failed");
     }
 
     private static void CreateSimpleZip(string zipPath, params (string EntryName, string Content)[] files)

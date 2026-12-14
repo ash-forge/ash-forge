@@ -8,15 +8,16 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>preview</LangVersion>
-    <Version>1.0.1</Version>
+    <Version>1.1.0</Version>
     <Product>Ash Forge Orchestrator</Product>
     <Company>Barrer Software</Company>
     <Authors>Daniel Elliott / Barrer Software</Authors>
-    <Description>Sovereign zero-NuGet .NET 10 Application Orchestrator, Installer, Launcher (Desktop/Web/Both), and SHA-256 Update Manager for all Ash Forge Creation Studios.</Description>
+    <Description>Sovereign zero-NuGet .NET 10 Application Orchestrator, First-Time Builder Guide, Installer, Launcher (Desktop/Web/Both), and SHA-256 Update Manager for all Ash Forge Creation Studios.</Description>
   </PropertyGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="WebUi\index.html" LogicalName="AshForge.Core.WebUi.index.html" />
+    <EmbeddedResource Include="..\guides.json" LogicalName="AshForge.Core.guides.json" />
   </ItemGroup>
 
 </Project>
