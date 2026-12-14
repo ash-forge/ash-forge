@@ -181,8 +181,8 @@ public static class Program
         foreach (var s in list)
         {
             string inst = s.IsInstalled ? (s.Installed!.IsLinkedLocal ? $"{s.Installed.InstalledVersion}*" : s.Installed.InstalledVersion) : "(not installed)";
-            string latest = s.LatestVersion ?? "(unreleased)";
-            string upd = s.UpdateAvailable ? "AVAILABLE" : (s.IsInstalled ? "current" : "-");
+            string latest = s.App.Status.Equals("coming-soon", StringComparison.OrdinalIgnoreCase) ? "(roadmap)" : (s.LatestVersion ?? "(unreleased)");
+            string upd = s.App.Status.Equals("coming-soon", StringComparison.OrdinalIgnoreCase) ? "soon" : (s.UpdateAvailable ? "AVAILABLE" : (s.IsInstalled ? "current" : "-"));
             string modes = s.App.SupportsWeb ? "Desktop/Web/Both" : "Desktop";
             string rt = (s.Runtime.DesktopRunning, s.Runtime.WebRunning) switch
             {

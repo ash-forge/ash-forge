@@ -381,11 +381,22 @@ public partial class MainWindow : Window
             DockPanel.SetDock(leftTitle, Dock.Left);
             hdr.Children.Add(leftTitle);
 
-            string pillText = s.IsInstalled
-                ? (s.UpdateAvailable ? $"Update → {s.LatestVersion}" : $"Installed {inst!.InstalledVersion}")
-                : (s.LatestVersion != null ? $"Release {s.LatestVersion}" : "Link Local");
-            Color pillBg = s.IsInstalled ? (s.UpdateAvailable ? Color.FromRgb(58, 40, 10) : Color.FromRgb(16, 58, 46)) : Color.FromRgb(22, 34, 56);
-            Color pillFg = s.IsInstalled ? (s.UpdateAvailable ? Color.FromRgb(252, 211, 77) : Color.FromRgb(110, 231, 183)) : Color.FromRgb(103, 232, 249);
+            bool isComingSoon = app.Status.Equals("coming-soon", StringComparison.OrdinalIgnoreCase);
+            string pillText = isComingSoon && !s.IsInstalled
+                ? "Roadmap · Coming Soon"
+                : s.IsInstalled
+                    ? (s.UpdateAvailable ? $"Update → {s.LatestVersion}" : $"Installed {inst!.InstalledVersion}")
+                    : (s.LatestVersion != null ? $"Release {s.LatestVersion}" : "Link Local");
+            Color pillBg = isComingSoon && !s.IsInstalled
+                ? Color.FromRgb(54, 34, 18)
+                : s.IsInstalled
+                    ? (s.UpdateAvailable ? Color.FromRgb(58, 40, 10) : Color.FromRgb(16, 58, 46))
+                    : Color.FromRgb(22, 34, 56);
+            Color pillFg = isComingSoon && !s.IsInstalled
+                ? Color.FromRgb(252, 211, 77)
+                : s.IsInstalled
+                    ? (s.UpdateAvailable ? Color.FromRgb(252, 211, 77) : Color.FromRgb(110, 231, 183))
+                    : Color.FromRgb(103, 232, 249);
             var pill = new Border
             {
                 Background = new SolidColorBrush(pillBg),
@@ -411,7 +422,11 @@ public partial class MainWindow : Window
             // Runtime / Install path line
             string metaLine = isRunning
                 ? $"● RUNNING ({(rt.DesktopRunning && rt.WebRunning ? "Desktop + Web" : rt.DesktopRunning ? $"Desktop PID {rt.DesktopPid}" : $"Web {rt.WebUrl}")})"
-                : (inst != null ? $"Installed: {inst.InstallDir}" : $"Repo: github.com/{app.GitHubRepo} · {app.License}");
+                : (inst != null
+                    ? $"Installed: {inst.InstallDir}"
+                    : isComingSoon
+                        ? $"Planned Repo: github.com/{app.GitHubRepo} · {app.License} · Roadmap"
+                        : $"Repo: github.com/{app.GitHubRepo} · {app.License}");
             stack.Children.Add(new TextBlock
             {
                 Text = metaLine,
@@ -508,25 +523,44 @@ public partial class MainWindow : Window
             }
             else
             {
-                if (!string.IsNullOrWhiteSpace(s.LatestVersion))
+                if (!isComingSoon)
                 {
-                    var btnInst = new Button { Content = $"⬇ Install {s.LatestVersion}", Style = (Style)FindResource("PrimaryBtn"), Margin = new Thickness(0, 0, 7, 4) };
-                    btnInst.Click += async (_, _) => await InstallOrUpdateAppAsync(appId);
-                    btnRow.Children.Add(btnInst);
-                }
+                    if (!string.IsNullOrWhiteSpace(s.LatestVersion))
+                    {
+                        var btnInst = new Button { Content = $"⬇ Install {s.LatestVersion}", Style = (Style)FindResource("PrimaryBtn"), Margin = new Thickness(0, 0, 7, 4) };
+                        btnInst.Click += async (_, _) => await InstallOrUpdateAppAsync(appId);
+                        btnRow.Children.Add(btnInst);
+                    }
 
-                var btnLink = new Button { Content = "📁 Link Local Folder", Margin = new Thickness(0, 0, 7, 4) };
-                btnLink.Click += async (_, _) => await LinkLocalAppAsync(app);
-                btnRow.Children.Add(btnLink);
+                    var btnLink = new Button { Content = "📁 Link Local Folder", Margin = new Thickness(0, 0, 7, 4) };
+                    btnLink.Click += async (_, _) => await LinkLocalAppAsync(app);
+                    btnRow.Children.Add(btnLink);
+                }
+                else
+                {
+                    var btnRoadmap = new Button { Content = "🗺 View Roadmap ↗", Margin = new Thickness(0, 0, 7, 4) };
+                    btnRoadmap.Click += (_, _) =>
+                    {
+                        try { Process.Start(new ProcessStartInfo("https://github.com/ash-forge/ash-forge/blob/main/ROADMAP.md") { UseShellExecute = true }); } catch { }
+                    };
+                    btnRow.Children.Add(btnRoadmap);
+
+                    var btnLink = new Button { Content = "📁 Link Dev Build", Margin = new Thickness(0, 0, 7, 4) };
+                    btnLink.Click += async (_, _) => await LinkLocalAppAsync(app);
+                    btnRow.Children.Add(btnLink);
+                }
             }
 
-            var btnGuide = new Button { Content = "📖 Guide", Margin = new Thickness(0, 0, 7, 4) };
-            btnGuide.Click += (_, _) =>
+            if (_guides.Tracks.Any(t => t.StudioId.Equals(appId, StringComparison.OrdinalIgnoreCase)))
             {
-                _selectedGuideTrackId = appId;
-                SelectNav("guide");
-            };
-            btnRow.Children.Add(btnGuide);
+                var btnGuide = new Button { Content = "📖 Guide", Margin = new Thickness(0, 0, 7, 4) };
+                btnGuide.Click += (_, _) =>
+                {
+                    _selectedGuideTrackId = appId;
+                    SelectNav("guide");
+                };
+                btnRow.Children.Add(btnGuide);
+            }
 
             ctrlStack.Children.Add(btnRow);
             ctrlBox.Child = ctrlStack;

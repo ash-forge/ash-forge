@@ -552,15 +552,19 @@
            <div class="progress-wrap"><div class="progress-bar" style="width:${Math.round(activeJob.ProgressPercent)}%"></div></div>`
         : '';
 
+      const hasGuide = !!(state.guides && (state.guides.Tracks || []).some(t => t.StudioId === a.Id));
       const actionButtons = s.IsInstalled
         ? `<button class="btn primary" data-act="launch" data-id="${esc(a.Id)}">▶ Launch</button>
            ${isRunning ? `<button class="btn danger" data-act="stop" data-id="${esc(a.Id)}">■ Stop</button>` : ''}
            ${rt.WebRunning && rt.WebUrl ? `<a class="btn emerald" href="${esc(rt.WebUrl)}" target="_blank">🌐 Open Web UI ↗</a>` : ''}
            ${s.UpdateAvailable ? `<button class="btn emerald" data-act="install" data-id="${esc(a.Id)}">⬆ Update to ${esc(s.LatestVersion)}</button>` : ''}
-           <button class="btn" data-act="guide" data-id="${esc(a.Id)}">📖 Guide</button>
+           ${hasGuide ? `<button class="btn" data-act="guide" data-id="${esc(a.Id)}">📖 Guide</button>` : ''}
            <button class="btn ghost" data-act="uninstall" data-id="${esc(a.Id)}">Uninstall</button>`
+        : isComingSoon
+        ? `<a class="btn" href="https://github.com/ash-forge/ash-forge/blob/main/ROADMAP.md" target="_blank">🗺 View Roadmap ↗</a>
+           <button class="btn ghost" data-act="link" data-id="${esc(a.Id)}">📁 Link Dev Build</button>`
         : `${s.LatestVersion ? `<button class="btn primary" data-act="install" data-id="${esc(a.Id)}">⬇ Download &amp; Install ${esc(s.LatestVersion)}</button>` : ''}
-           <button class="btn" data-act="guide" data-id="${esc(a.Id)}">📖 First-Time Guide</button>
+           ${hasGuide ? `<button class="btn" data-act="guide" data-id="${esc(a.Id)}">📖 First-Time Guide</button>` : ''}
            <button class="btn ghost" data-act="link" data-id="${esc(a.Id)}">📁 Link Local</button>`;
 
       card.innerHTML = `

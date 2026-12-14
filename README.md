@@ -31,8 +31,10 @@ Adding a brand-new Forge studio (such as `Musical Forge` or `Video Forge`) or pu
 | **Diffusion Forge** | From-Scratch Image Diffusion Creation Studio (`HavenBundle` + GGUF v3) | Desktop · Web · Both | `ash-forge/diffusion-forge` |
 | **LoRA Forge** | Universal Image & Video LoRA Training Studio (SDXL / FLUX / Wan / LTX-2) | Desktop · Web · Both | `ash-forge/lora-forge` |
 | **ModelStudio IDE** | 400 GB Zero-Copy Visual LLM Studio & Creator | Desktop | `ash-forge/model-studio-ide` |
+| **Musical Forge** *(Roadmap)* | From-Scratch Music, Stems & Instrumental Model Studio (`HavenMusicBundle` + GGUF v3) | Desktop · Web · Both | `ash-forge/musical-forge` *(Planned)* |
+| **Video Forge** *(Roadmap)* | From-Scratch Video, Motion & Temporal DiT Studio (`HavenVideoBundle` + GGUF v3) | Desktop · Web · Both | `ash-forge/video-forge` *(Planned)* |
 
-*(Runtime inference belongs in the separate **Haven AI Suite** ecosystem: `haven-server-cs`, `haven-cpp`, `haven-diffusion`.)*
+See [**ROADMAP.md**](ROADMAP.md) for the full Musical Forge, Video Forge, and v1.2+ studio milestones. *(Runtime inference belongs in the separate **Haven AI Suite** ecosystem: `haven-server-cs`, `haven-cpp`, `haven-diffusion`.)*
 
 ## Install
 

@@ -242,12 +242,14 @@ public static class TestRunner
 
     private static async Task TestCatalogManifestAndSelfUpdateAsync(string tempRoot)
     {
-        // Verify real repo catalog.json parses cleanly
+        // Verify real repo catalog.json parses cleanly (4 available studios + 2 coming-soon roadmap studios)
         string repoCatalog = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "catalog.json"));
         if (File.Exists(repoCatalog))
         {
             var parsedRepo = CatalogManifestClient.TryParseAndSanitize(File.ReadAllText(repoCatalog), "repo");
-            Assert(parsedRepo != null && parsedRepo.Apps.Count == 4, "Repo catalog.json failed validation");
+            Assert(parsedRepo != null && parsedRepo.Apps.Count >= 6, $"Repo catalog.json failed validation (got {parsedRepo?.Apps.Count ?? 0})");
+            Assert(parsedRepo!.Apps.Any(a => a.Id == "musical-forge" && a.Status == "coming-soon"), "Missing musical-forge roadmap entry");
+            Assert(parsedRepo.Apps.Any(a => a.Id == "video-forge" && a.Status == "coming-soon"), "Missing video-forge roadmap entry");
         }
 
         // Write a custom catalog file that adds a brand-new 5th studio (musical-forge), a malicious traversal ID (../evil), and newer orchestrator v1.2.0
