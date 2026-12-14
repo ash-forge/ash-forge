@@ -195,6 +195,7 @@
   <div class="tabs">
     <button class="tab-btn active" id="tab-guide" data-tab="guide">✨ Start Here (First Model Guide)</button>
     <button class="tab-btn" id="tab-catalog" data-tab="catalog">🔥 Studio Catalog &amp; Updates</button>
+    <button class="tab-btn" id="tab-weights" data-tab="weights">🚀 Weights &amp; Haven</button>
   </div>
   <span class="meta-line" id="guide-source-pill">Guides: github:ash-forge/ash-forge@main</span>
 </div>
@@ -233,6 +234,44 @@
 
     <div class="sec-kicker" style="color:var(--cyan-light);">Models &amp; Weights 101 · Plain-English Glossary</div>
     <section class="grid" id="guide-glossary-grid"></section>
+  </div>
+
+  <!-- VIEW 3: FORGED WEIGHTS VAULT & HAVEN RUNTIME BRIDGE -->
+  <div id="view-weights" style="display:none;">
+    <div class="card-hdr" style="margin-bottom:1.1rem;flex-wrap:wrap;">
+      <div>
+        <h2 style="font-size:1.4rem;font-weight:800;">Forged Weights Vault &amp; Haven Runtime Bridge</h2>
+        <p class="desc" style="margin-top:.2rem;">Zero-copy inspect any <code>.gguf</code> or <code>.safetensors</code> model you built and deploy it with SHA-256 verification straight into <strong>Haven AI Suite</strong>.</p>
+      </div>
+      <div class="row">
+        <button class="btn" id="btn-weights-scan">↻ Rescan Workspaces</button>
+        <a class="btn ghost" href="https://haven.barrersoftware.com" target="_blank">🏛️ Get Haven Suite ↗</a>
+      </div>
+    </div>
+
+    <section class="hw-banner" style="flex-direction:column;gap:.75rem;">
+      <div class="row" style="width:100%;justify-content:space-between;">
+        <div class="row">
+          <strong style="font-size:.8rem;letter-spacing:.06em;color:var(--cyan-light);">🏛️ HAVEN RUNTIME CONNECTION</strong>
+          <span class="pill cyan" id="haven-status-pill">Checking Haven...</span>
+        </div>
+        <a class="btn emerald" id="haven-open-ui" href="http://127.0.0.1:18799" target="_blank">🌐 Open Haven UI ↗</a>
+      </div>
+      <p id="haven-summary" style="font-size:.86rem;color:#e2e8f0;">Probing local Haven Server (:18799) and HavenSuite\models...</p>
+      <div class="row" style="width:100%;">
+        <label class="mini">Models Root:</label>
+        <input type="text" id="haven-models-dir" style="flex:1;min-width:220px;" />
+        <label class="mini">Haven URL:</label>
+        <input type="text" id="haven-server-url" style="width:195px;" />
+        <button class="btn emerald" id="btn-haven-save">Save Config</button>
+      </div>
+      <div class="meta-line" id="haven-counts-line" style="color:#6ee7b7;"></div>
+    </section>
+
+    <div id="deploy-receipt" style="display:none;margin-bottom:1rem;padding:.85rem 1.05rem;border-radius:11px;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.45);font-family:ui-monospace,Consolas,monospace;font-size:.8rem;color:#6ee7b7;white-space:pre-wrap;"></div>
+
+    <div class="sec-kicker" id="weights-count-kicker">Discovered Forged Weights (.gguf / .safetensors)</div>
+    <section id="weights-list" style="display:flex;flex-direction:column;gap:.75rem;"></section>
   </div>
 
   <!-- VIEW 2: STUDIO CATALOG & UPDATES -->
@@ -293,9 +332,78 @@
     state.activeTab = tab;
     document.getElementById('view-guide').style.display = tab === 'guide' ? 'block' : 'none';
     document.getElementById('view-catalog').style.display = tab === 'catalog' ? 'block' : 'none';
+    document.getElementById('view-weights').style.display = tab === 'weights' ? 'block' : 'none';
     document.getElementById('tab-guide').classList.toggle('active', tab === 'guide');
     document.getElementById('tab-catalog').classList.toggle('active', tab === 'catalog');
+    document.getElementById('tab-weights').classList.toggle('active', tab === 'weights');
     if (tab === 'guide') renderGuide();
+    if (tab === 'weights') loadWeights();
+  }
+
+  async function loadWeights() {
+    try {
+      const data = await api('/api/weights');
+      const h = data.haven;
+      const list = data.weights || [];
+      if (h) {
+        const pill = document.getElementById('haven-status-pill');
+        pill.textContent = h.ServerOnline ? '● HAVEN ONLINE' : (h.ModelsDirExists ? 'VAULT READY (OFFLINE)' : 'READY TO CREATE VAULT');
+        pill.className = 'pill ' + (h.ServerOnline ? 'ok' : 'cyan');
+        document.getElementById('haven-summary').textContent = h.StatusSummary;
+        document.getElementById('haven-models-dir').value = h.ModelsRootDir || '';
+        document.getElementById('haven-server-url').value = h.ServerUrl || 'http://127.0.0.1:18799';
+        document.getElementById('haven-open-ui').href = h.ServerUrl || 'http://127.0.0.1:18799';
+        const c = h.DeployedCountsByModality || {};
+        document.getElementById('haven-counts-line').textContent =
+          `In Haven Vault → 🎙️ Voices: ${c.voice||0} · 🔥 Diffusion: ${c.diffusion||0} · 🧪 LoRAs: ${c.lora||0} · 🔬 LLMs: ${c.llm||0} · 🎵 Music: ${c.music||0} · 🎬 Video: ${c.video||0}`;
+      }
+      document.getElementById('weights-count-kicker').textContent = `Discovered Forged Weights (${list.length}) · Zero-Copy Header Inspected`;
+      const box = document.getElementById('weights-list');
+      if (list.length === 0) {
+        box.innerHTML = `<div class="card" style="gap:.5rem;">
+          <strong>No forged .gguf or .safetensors weights found in workspaces yet.</strong>
+          <p class="desc">Build and export your first model in Vocal Forge, Diffusion Forge, LoRA Forge, or ModelStudio IDE — or run <code>ash-forge deploy &lt;file&gt;</code> from CLI to send any existing weights file straight into Haven.</p>
+        </div>`;
+        return;
+      }
+      const icons = { voice:'🎙️', diffusion:'🔥', lora:'🧪', music:'🎵', video:'🎬', llm:'🔬' };
+      box.innerHTML = list.map(w => `
+        <article class="card" style="padding:1rem 1.2rem;border-color:${w.DeployedInHaven ? 'rgba(16,185,129,.45)' : 'var(--border)'};">
+          <div class="card-hdr" style="align-items:center;">
+            <div>
+              <div class="row" style="margin-bottom:.25rem;">
+                <strong style="font-size:1rem;">${icons[w.Modality] || '🔬'} ${esc(w.FileName)}</strong>
+                <span class="pill ${w.DeployedInHaven ? 'ok' : ''}">${w.DeployedInHaven ? '✓ In Haven (' + esc(w.Modality) + ')' : esc(w.Modality.toUpperCase()) + ' · ' + fmtSize(w.SizeBytes)}</span>
+              </div>
+              <div class="meta-line" style="color:var(--cyan-light);">${esc(w.HeaderSummary)} · fp:${esc(w.FastFingerprint)}</div>
+              <div class="meta-line" style="margin-top:.15rem;">Source: ${esc(w.FilePath)}</div>
+            </div>
+            <button class="btn ${w.DeployedInHaven ? 'emerald' : 'primary'}" data-deploy="${esc(w.FilePath)}" data-mod="${esc(w.Modality)}" ${w.HeaderValid ? '' : 'disabled'}>
+              ${w.DeployedInHaven ? '↻ Re-Sync to Haven' : '🚀 Send to Haven'}
+            </button>
+          </div>
+        </article>`).join('');
+
+      box.querySelectorAll('button[data-deploy]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const rec = document.getElementById('deploy-receipt');
+          rec.style.display = 'block';
+          rec.textContent = 'Verifying SHA-256 and deploying to Haven...';
+          try {
+            const res = await api('/api/weights/deploy', {
+              method: 'POST',
+              body: JSON.stringify({ file_path: btn.dataset.deploy, modality: btn.dataset.mod })
+            });
+            rec.textContent = '✓ ' + res.result.Message + '\nProvenance sidecar: ' + res.result.TargetPath + '.ashforge.json';
+            await loadWeights();
+          } catch (e) {
+            rec.textContent = '✕ Deploy failed: ' + e.message;
+          }
+        });
+      });
+    } catch (err) {
+      console.error('Weights error:', err);
+    }
   }
 
   async function loadGuides(forceRefresh = false) {
@@ -661,6 +769,19 @@
   }
 
   document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+  document.getElementById('btn-weights-scan').addEventListener('click', () => loadWeights());
+  document.getElementById('btn-haven-save').addEventListener('click', async () => {
+    try {
+      await api('/api/haven/config', {
+        method: 'POST',
+        body: JSON.stringify({
+          models_dir: document.getElementById('haven-models-dir').value.trim(),
+          server_url: document.getElementById('haven-server-url').value.trim()
+        })
+      });
+      await loadWeights();
+    } catch (e) { alert('Save failed: ' + e.message); }
+  });
   document.getElementById('log-app-select').addEventListener('change', e => {
     state.selectedLogApp = e.target.value;
     renderLogs();

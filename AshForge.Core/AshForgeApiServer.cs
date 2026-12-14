@@ -143,6 +143,39 @@ public sealed class AshForgeApiServer : IAsyncDisposable
                 return JsonOk(new { ok = true, track_id = trackId ?? "all" });
             }
 
+            if (method == "GET" && path == "/api/haven/status")
+            {
+                var haven = await _orchestrator.ProbeHavenAsync(ct);
+                return JsonOk(new { ok = true, haven });
+            }
+
+            if (method == "POST" && path == "/api/haven/config")
+            {
+                using var doc = ParseJson(bodyBytes);
+                string? modelsDir = GetStr(doc.RootElement, "models_dir");
+                string? serverUrl = GetStr(doc.RootElement, "server_url");
+                string? scanDir = GetStr(doc.RootElement, "add_scan_dir");
+                _orchestrator.Installer.UpdateHavenConfig(modelsDir, serverUrl, scanDir);
+                var haven = await _orchestrator.ProbeHavenAsync(ct);
+                return JsonOk(new { ok = true, haven });
+            }
+
+            if (method == "GET" && path == "/api/weights")
+            {
+                var haven = await _orchestrator.ProbeHavenAsync(ct);
+                var weights = _orchestrator.ScanForgedWeights();
+                return JsonOk(new { ok = true, haven, weights });
+            }
+
+            if (method == "POST" && path == "/api/weights/deploy")
+            {
+                using var doc = ParseJson(bodyBytes);
+                string filePath = GetStr(doc.RootElement, "file_path") ?? "";
+                string? modality = GetStr(doc.RootElement, "modality");
+                var res = _orchestrator.DeployWeightToHaven(filePath, modality);
+                return res.Success ? JsonOk(new { ok = true, result = res }) : JsonError("400 Bad Request", res.Message);
+            }
+
             if (method == "GET" && path == "/api/status")
             {
                 bool refresh = query.Contains("refresh=true", StringComparison.OrdinalIgnoreCase) || query.Contains("refresh=1", StringComparison.OrdinalIgnoreCase);

@@ -367,6 +367,24 @@ public sealed class ForgeInstaller
         SaveState(st);
     }
 
+    public AshForgeStateFile UpdateHavenConfig(string? havenModelsDir = null, string? havenServerUrl = null, string? addExtraScanDir = null)
+    {
+        var st = LoadState();
+        if (!string.IsNullOrWhiteSpace(havenModelsDir))
+            st.HavenModelsDir = Path.GetFullPath(havenModelsDir.Trim());
+        if (!string.IsNullOrWhiteSpace(havenServerUrl))
+            st.HavenServerUrl = havenServerUrl.Trim().TrimEnd('/');
+        if (!string.IsNullOrWhiteSpace(addExtraScanDir))
+        {
+            string full = Path.GetFullPath(addExtraScanDir.Trim());
+            st.ExtraWeightScanDirs ??= [];
+            if (Directory.Exists(full) && !st.ExtraWeightScanDirs.Contains(full, StringComparer.OrdinalIgnoreCase))
+                st.ExtraWeightScanDirs.Add(full);
+        }
+        SaveState(st);
+        return st;
+    }
+
     public static void ExtractArchiveSafe(string archivePath, string destinationDir, CancellationToken ct = default)
     {
         Directory.CreateDirectory(destinationDir);

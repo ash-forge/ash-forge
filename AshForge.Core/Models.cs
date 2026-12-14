@@ -112,6 +112,9 @@ public sealed class AshForgeStateFile
     public string DefaultWorkspaceDir { get; set; } = "";
     public string DefaultBindHost { get; set; } = "127.0.0.1";
     public string? CustomCatalogUrl { get; set; }
+    public string? HavenModelsDir { get; set; }
+    public string? HavenServerUrl { get; set; }
+    public List<string> ExtraWeightScanDirs { get; set; } = [];
     public Dictionary<string, InstalledAppRecord> InstalledApps { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, List<string>> CompletedGuideSteps { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
@@ -194,6 +197,39 @@ public sealed record TrackReadinessReport(
     string Status,
     string BadgeText,
     string Advice);
+
+public sealed record ForgedWeightArtifact(
+    string FilePath,
+    string FileName,
+    string Format,
+    string Modality,
+    string SourceStudio,
+    long SizeBytes,
+    int TensorCount,
+    string ArchitectureHint,
+    string HeaderSummary,
+    string FastFingerprint,
+    bool HeaderValid,
+    bool DeployedInHaven,
+    string? HavenTargetPath,
+    DateTimeOffset LastModifiedUtc);
+
+public sealed record HavenConnectionStatus(
+    bool ServerOnline,
+    string ServerUrl,
+    string ModelsRootDir,
+    bool ModelsDirExists,
+    string StatusSummary,
+    IReadOnlyDictionary<string, int> DeployedCountsByModality);
+
+public sealed record WeightDeployResult(
+    bool Success,
+    string SourcePath,
+    string TargetPath,
+    string Modality,
+    string Sha256,
+    long SizeBytes,
+    string Message);
 
 public sealed record AppRuntimeStatus(
     string AppId,

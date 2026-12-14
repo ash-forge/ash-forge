@@ -30,6 +30,8 @@ public partial class MainWindow : Window
     private IReadOnlyDictionary<string, TrackReadinessReport> _readiness = new Dictionary<string, TrackReadinessReport>();
     private Dictionary<string, List<string>> _completedSteps = new(StringComparer.OrdinalIgnoreCase);
     private string _selectedGuideTrackId = "vocal-forge";
+    private HavenConnectionStatus? _havenStatus;
+    private IReadOnlyList<ForgedWeightArtifact> _forgedWeights = [];
     private bool _refreshBusy;
 
     // Taskbar-safe frameless maximize interop
@@ -139,15 +141,18 @@ public partial class MainWindow : Window
     {
         PanelGuide.Visibility = key == "guide" ? Visibility.Visible : Visibility.Collapsed;
         PanelCatalog.Visibility = key == "catalog" ? Visibility.Visible : Visibility.Collapsed;
+        PanelWeights.Visibility = key == "weights" ? Visibility.Visible : Visibility.Collapsed;
         PanelUpdates.Visibility = key == "updates" ? Visibility.Visible : Visibility.Collapsed;
         PanelLogs.Visibility = key == "logs" ? Visibility.Visible : Visibility.Collapsed;
 
         SetNavActive(NavGuide, key == "guide");
         SetNavActive(NavCatalog, key == "catalog");
+        SetNavActive(NavWeights, key == "weights");
         SetNavActive(NavUpdates, key == "updates");
         SetNavActive(NavLogs, key == "logs");
 
         if (key == "guide") RenderGuidePanel();
+        if (key == "weights") _ = RefreshWeightsAndHavenAsync();
         if (key == "logs") RefreshSelectedLogs();
     }
 
@@ -186,6 +191,9 @@ public partial class MainWindow : Window
             $"# Check your PC hardware readiness & view first-time builder guides\n" +
             $"ash-forge doctor\n" +
             $"ash-forge guide vocal-forge\n\n" +
+            $"# Inspect forged .gguf/.safetensors weights & deploy straight into Haven\n" +
+            $"ash-forge weights\n" +
+            $"ash-forge deploy my_voice_q8_0.gguf --type voice\n\n" +
             $"# Check all Forge studios & GitHub updates\n" +
             $"ash-forge check-updates\n\n" +
             $"# Download, SHA-256 verify, and install Vocal Forge\n" +
@@ -1038,6 +1046,205 @@ public partial class MainWindow : Window
         try { return (Color)ColorConverter.ConvertFromString(hex); }
         catch { return fallback; }
     }
+
+    private async Task RefreshWeightsAndHavenAsync()
+    {
+        try
+        {
+            var havenTask = Task.Run(() => _orchestrator.ProbeHavenAsync());
+            var weightsTask = Task.Run(() => _orchestrator.ScanForgedWeights());
+            await Task.WhenAll(havenTask, weightsTask);
+
+            _havenStatus = havenTask.Result;
+            _forgedWeights = weightsTask.Result;
+            RenderWeightsPanel();
+        }
+        catch { }
+    }
+
+    private void RenderWeightsPanel()
+    {
+        if (WeightsListPanel == null || _havenStatus == null) return;
+
+        HavenModelsDirBox.Text = _havenStatus.ModelsRootDir;
+        HavenServerUrlBox.Text = _havenStatus.ServerUrl;
+        HavenSummaryText.Text = _havenStatus.StatusSummary;
+
+        if (_havenStatus.ServerOnline)
+        {
+            HavenStatusPillText.Text = "● HAVEN ONLINE";
+            HavenStatusPillText.Foreground = new SolidColorBrush(Color.FromRgb(110, 231, 183));
+            HavenStatusPillBorder.Background = new SolidColorBrush(Color.FromRgb(16, 58, 46));
+            HavenStatusPillBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(16, 185, 129));
+        }
+        else
+        {
+            HavenStatusPillText.Text = _havenStatus.ModelsDirExists ? "VAULT READY (OFFLINE)" : "READY TO CREATE VAULT";
+            HavenStatusPillText.Foreground = new SolidColorBrush(Color.FromRgb(103, 232, 249));
+            HavenStatusPillBorder.Background = new SolidColorBrush(Color.FromRgb(22, 43, 58));
+            HavenStatusPillBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(6, 182, 212));
+        }
+
+        var c = _havenStatus.DeployedCountsByModality;
+        int g(string k) => c.TryGetValue(k, out var v) ? v : 0;
+        HavenCountsText.Text = $"In Haven Vault -> 🎙️ Voices: {g("voice")}  ·  🔥 Diffusion: {g("diffusion")}  ·  🧪 LoRAs: {g("lora")}  ·  🔬 LLMs: {g("llm")}  ·  🎵 Music: {g("music")}  ·  🎬 Video: {g("video")}";
+
+        WeightsHeaderCountText.Text = $"DISCOVERED FORGED WEIGHTS ({_forgedWeights.Count}) · ZERO-COPY HEADER INSPECTED";
+        WeightsListPanel.Children.Clear();
+
+        if (_forgedWeights.Count == 0)
+        {
+            var empty = new Border
+            {
+                Background = new SolidColorBrush(Color.FromRgb(16, 18, 30)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(38, 43, 68)),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(18)
+            };
+            var es = new StackPanel();
+            es.Children.Add(new TextBlock { Text = "No forged .gguf or .safetensors weights found in Ash Forge workspaces yet.", FontSize = 14, FontWeight = FontWeights.Bold, Foreground = Brushes.White, Margin = new Thickness(0, 0, 0, 5) });
+            es.Children.Add(new TextBlock
+            {
+                Text = $"Export a model from Vocal Forge, Diffusion Forge, LoRA Forge, or ModelStudio IDE into '{_orchestrator.Installer.WorkspacesDir}' — or click '🚀 Deploy Any Weight File...' above to inspect & send any weight file straight to Haven!",
+                FontSize = 12, Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184)), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12)
+            });
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            var bGuide = new Button { Content = "✨ Open First Model Guide", Style = (Style)FindResource("PrimaryBtn"), Margin = new Thickness(0, 0, 8, 0) };
+            bGuide.Click += (_, _) => SelectNav("guide");
+            var bPick = new Button { Content = "🚀 Pick a .gguf / .safetensors File..." };
+            bPick.Click += OnDeployPickFileClick;
+            row.Children.Add(bGuide);
+            row.Children.Add(bPick);
+            es.Children.Add(row);
+            empty.Child = es;
+            WeightsListPanel.Children.Add(empty);
+            return;
+        }
+
+        foreach (var w in _forgedWeights)
+        {
+            var card = new Border
+            {
+                Background = new SolidColorBrush(Color.FromRgb(16, 18, 30)),
+                BorderBrush = new SolidColorBrush(w.DeployedInHaven ? Color.FromRgb(16, 185, 129) : Color.FromRgb(38, 43, 68)),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(11),
+                Padding = new Thickness(13, 11, 13, 11),
+                Margin = new Thickness(0, 0, 0, 9)
+            };
+            var dock = new DockPanel { LastChildFill = false };
+
+            var left = new StackPanel { MaxWidth = 610 };
+            var topLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 3) };
+            string icon = w.Modality switch { "voice" => "🎙️", "diffusion" => "🔥", "lora" => "🧪", "music" => "🎵", "video" => "🎬", _ => "🔬" };
+            topLine.Children.Add(new TextBlock { Text = $"{icon} {w.FileName}", FontSize = 13.5, FontWeight = FontWeights.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center });
+            topLine.Children.Add(new Border
+            {
+                Background = new SolidColorBrush(w.DeployedInHaven ? Color.FromRgb(16, 58, 46) : Color.FromRgb(27, 23, 51)),
+                CornerRadius = new CornerRadius(8), Padding = new Thickness(7, 2, 7, 2), Margin = new Thickness(9, 0, 0, 0),
+                Child = new TextBlock
+                {
+                    Text = w.DeployedInHaven ? $"✓ In Haven ({w.Modality})" : $"{w.Modality.ToUpperInvariant()} · {FormatWeightSize(w.SizeBytes)}",
+                    FontFamily = new FontFamily("Consolas"), FontSize = 10.2,
+                    Foreground = new SolidColorBrush(w.DeployedInHaven ? Color.FromRgb(110, 231, 183) : Color.FromRgb(196, 181, 253))
+                }
+            });
+            left.Children.Add(topLine);
+            left.Children.Add(new TextBlock { Text = $"{w.HeaderSummary} · fp:{w.FastFingerprint}", FontFamily = new FontFamily("Consolas"), FontSize = 10.8, Foreground = new SolidColorBrush(Color.FromRgb(103, 232, 249)), TextWrapping = TextWrapping.Wrap });
+            left.Children.Add(new TextBlock { Text = $"Source: {w.FilePath}", FontFamily = new FontFamily("Consolas"), FontSize = 10.4, Foreground = new SolidColorBrush(Color.FromRgb(100, 116, 139)), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 2, 0, 0) });
+            DockPanel.SetDock(left, Dock.Left);
+            dock.Children.Add(left);
+
+            var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            string pathCopy = w.FilePath;
+            string modCopy = w.Modality;
+            var btnSend = new Button
+            {
+                Content = w.DeployedInHaven ? "↻ Re-Sync to Haven" : "🚀 Send to Haven",
+                Style = (Style)FindResource(w.DeployedInHaven ? "EmeraldBtn" : "PrimaryBtn"),
+                IsEnabled = w.HeaderValid
+            };
+            btnSend.Click += async (_, _) => await DeployWeightAsync(pathCopy, modCopy);
+            right.Children.Add(btnSend);
+            DockPanel.SetDock(right, Dock.Right);
+            dock.Children.Add(right);
+
+            card.Child = dock;
+            WeightsListPanel.Children.Add(card);
+        }
+    }
+
+    private async Task DeployWeightAsync(string sourcePath, string? modality)
+    {
+        WeightDeployReceiptBanner.Visibility = Visibility.Visible;
+        WeightDeployReceiptText.Text = $"Verifying & deploying {Path.GetFileName(sourcePath)} to Haven (computing SHA-256)...";
+        var res = await Task.Run(() => _orchestrator.DeployWeightToHaven(sourcePath, modality));
+        WeightDeployReceiptText.Text = res.Success
+            ? $"✓ {res.Message}\nProvenance receipt written: {res.TargetPath}.ashforge.json"
+            : $"✕ {res.Message}";
+        await RefreshWeightsAndHavenAsync();
+    }
+
+    private async void OnRefreshWeightsClick(object sender, RoutedEventArgs e) => await RefreshWeightsAndHavenAsync();
+
+    private async void OnDeployPickFileClick(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = "Select Forged Model Weights (.gguf or .safetensors) to Inspect & Deploy to Haven",
+            Filter = "Model Weights (*.gguf;*.safetensors)|*.gguf;*.safetensors|All Files (*.*)|*.*"
+        };
+        if (dlg.ShowDialog() != true) return;
+        await DeployWeightAsync(dlg.FileName, null);
+    }
+
+    private async void OnAddWeightScanDirClick(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFolderDialog { Title = "Select an extra folder containing forged .gguf / .safetensors weights" };
+        if (dlg.ShowDialog() != true) return;
+        _orchestrator.Installer.UpdateHavenConfig(addExtraScanDir: dlg.FolderName);
+        await RefreshWeightsAndHavenAsync();
+    }
+
+    private void OnBrowseHavenDirClick(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFolderDialog { Title = "Select Haven AI Suite models root folder (e.g. HavenSuite\\models)" };
+        if (dlg.ShowDialog() == true)
+            HavenModelsDirBox.Text = dlg.FolderName;
+    }
+
+    private async void OnSaveHavenConfigClick(object sender, RoutedEventArgs e)
+    {
+        _orchestrator.Installer.UpdateHavenConfig(HavenModelsDirBox.Text, HavenServerUrlBox.Text);
+        await RefreshWeightsAndHavenAsync();
+    }
+
+    private void OnOpenHavenUiClick(object sender, RoutedEventArgs e)
+    {
+        string url = _havenStatus?.ServerUrl ?? WeightsBridge.DefaultHavenServerUrl;
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
+    }
+
+    private void OnOpenHavenModelsDirClick(object sender, RoutedEventArgs e)
+    {
+        string dir = _havenStatus?.ModelsRootDir ?? WeightsBridge.GetDefaultHavenModelsDir();
+        try
+        {
+            Directory.CreateDirectory(dir);
+            Process.Start(new ProcessStartInfo(dir) { UseShellExecute = true });
+        }
+        catch { }
+    }
+
+    private void OnGetHavenPortalClick(object sender, RoutedEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo("https://haven.barrersoftware.com") { UseShellExecute = true }); } catch { }
+    }
+
+    private static string FormatWeightSize(long bytes) => bytes >= 1024L * 1024 * 1024
+        ? $"{bytes / (1024.0 * 1024.0 * 1024.0):F2} GB"
+        : $"{bytes / (1024.0 * 1024.0):F1} MB";
 
     private void PopulateLogCombo()
     {

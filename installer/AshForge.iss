@@ -2,7 +2,7 @@
 ; SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-AshForge-Commercial
 
 #ifndef AppVersion
-  #define AppVersion "1.1.0"
+  #define AppVersion "1.2.0"
 #endif
 #ifndef StageDir
   #define StageDir "..\dist\win-x64"
@@ -61,6 +61,7 @@ Source: "{#StageDir}\AshForge.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\ash-forge.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\catalog.json"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\guides.json"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#StageDir}\ROADMAP.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\NOTICE"; DestDir: "{app}"; Flags: ignoreversion

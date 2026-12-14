@@ -286,7 +286,7 @@
                         </Border>
                         <TextBlock Text="Ash Forge" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC" VerticalAlignment="Center" />
                         <Border Background="#1B1733" BorderBrush="#4C2E96" BorderThickness="1" CornerRadius="9" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="v1.1.0 · Sovereign Studio Orchestrator" FontSize="10.5" Foreground="#C4B5FD" FontFamily="Consolas" />
+                            <TextBlock Text="v1.2.0 · Sovereign Studio Orchestrator" FontSize="10.5" Foreground="#C4B5FD" FontFamily="Consolas" />
                         </Border>
                     </StackPanel>
 
@@ -314,6 +314,7 @@
                             <TextBlock Text="ASH FORGE HUB" FontSize="10" FontWeight="Bold" Foreground="#64748B" Margin="10,0,0,10" />
                             <Button x:Name="NavGuide" Style="{StaticResource NavBtn}" Content="✨  Start Here (Guide)" Click="OnNavClick" Tag="guide" />
                             <Button x:Name="NavCatalog" Style="{StaticResource NavBtn}" Content="🔥  Studio Catalog" Click="OnNavClick" Tag="catalog" />
+                            <Button x:Name="NavWeights" Style="{StaticResource NavBtn}" Content="🚀  Weights &amp; Haven" Click="OnNavClick" Tag="weights" />
                             <Button x:Name="NavUpdates" Style="{StaticResource NavBtn}" Content="🔄  Update Manager" Click="OnNavClick" Tag="updates" />
                             <Button x:Name="NavLogs" Style="{StaticResource NavBtn}" Content="📜  Process Logs &amp; CLI" Click="OnNavClick" Tag="logs" />
 
@@ -433,6 +434,74 @@
 
                             <!-- Dynamic 2x2 Studio Cards Grid -->
                             <UniformGrid x:Name="StudioCardsGrid" Columns="2" />
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- PANEL 1.5: FORGED WEIGHTS VAULT & HAVEN RUNTIME BRIDGE -->
+                    <ScrollViewer x:Name="PanelWeights" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="0,0,8,16">
+                            <DockPanel Margin="0,0,0,12" LastChildFill="False">
+                                <StackPanel DockPanel.Dock="Left" MaxWidth="620">
+                                    <TextBlock Text="Forged Weights Vault &amp; Haven Runtime Bridge" FontSize="19" FontWeight="Bold" Foreground="#F8FAFC" />
+                                    <TextBlock Text="Zero-copy inspect any .gguf or .safetensors weights you built and deploy them with SHA-256 verification straight into Haven AI Suite." FontSize="12.2" Foreground="#94A3B8" Margin="0,3,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                                    <Button Style="{StaticResource PrimaryBtn}" Content="🚀 Deploy Any Weight File..." Margin="0,0,8,0" Click="OnDeployPickFileClick" />
+                                    <Button Content="↻ Rescan" Click="OnRefreshWeightsClick" />
+                                </StackPanel>
+                            </DockPanel>
+
+                            <!-- Haven Connection & Directory Card -->
+                            <Border Background="#111626" BorderBrush="#2A3A5E" BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <DockPanel LastChildFill="False" Margin="0,0,0,8">
+                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="🏛️ HAVEN RUNTIME CONNECTION" FontSize="10.5" FontWeight="Bold" Foreground="#67E8F9" VerticalAlignment="Center" />
+                                            <Border x:Name="HavenStatusPillBorder" Background="#162B3A" BorderBrush="#06B6D4" BorderThickness="1" CornerRadius="8" Padding="8,2" Margin="10,0,0,0">
+                                                <TextBlock x:Name="HavenStatusPillText" Text="Checking Haven..." FontFamily="Consolas" FontSize="10.5" Foreground="#67E8F9" />
+                                            </Border>
+                                        </StackPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                            <Button Content="🌐 Open Haven UI ↗" Margin="0,0,8,0" Click="OnOpenHavenUiClick" />
+                                            <Button Content="📂 Open Models Folder" Margin="0,0,8,0" Click="OnOpenHavenModelsDirClick" />
+                                            <Button Content="Get Haven Suite ↗" Click="OnGetHavenPortalClick" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <TextBlock x:Name="HavenSummaryText" Text="Probing local Haven Server (:18799) and %USERPROFILE%\HavenSuite\models..." FontSize="12" Foreground="#CBD5E1" TextWrapping="Wrap" Margin="0,0,0,10" />
+
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="185" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Models Root:" VerticalAlignment="Center" Foreground="#94A3B8" FontSize="11.5" Margin="0,0,8,0" />
+                                        <TextBox x:Name="HavenModelsDirBox" Grid.Column="1" FontFamily="Consolas" FontSize="11.2" Margin="0,0,6,0" />
+                                        <Button Grid.Column="2" Content="Browse..." Margin="0,0,12,0" Click="OnBrowseHavenDirClick" />
+                                        <TextBlock Grid.Column="3" Text="Haven URL:" VerticalAlignment="Center" Foreground="#94A3B8" FontSize="11.5" Margin="0,0,8,0" />
+                                        <TextBox x:Name="HavenServerUrlBox" Grid.Column="4" FontFamily="Consolas" FontSize="11.2" Margin="0,0,6,0" />
+                                        <Button Grid.Column="5" Style="{StaticResource EmeraldBtn}" Content="Save" Click="OnSaveHavenConfigClick" />
+                                    </Grid>
+
+                                    <TextBlock x:Name="HavenCountsText" Text="" FontFamily="Consolas" FontSize="11" Foreground="#6EE7B7" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Deploy Receipt Banner -->
+                            <Border x:Name="WeightDeployReceiptBanner" Visibility="Collapsed" Background="#102C24" BorderBrush="#10B981" BorderThickness="1" CornerRadius="10" Padding="12,9" Margin="0,0,0,12">
+                                <TextBlock x:Name="WeightDeployReceiptText" Text="" FontFamily="Consolas" FontSize="11.5" Foreground="#6EE7B7" TextWrapping="Wrap" />
+                            </Border>
+
+                            <!-- Toolbar -->
+                            <DockPanel Margin="0,0,0,10" LastChildFill="False">
+                                <TextBlock DockPanel.Dock="Left" x:Name="WeightsHeaderCountText" Text="DISCOVERED FORGED WEIGHTS (.gguf / .safetensors)" FontSize="10.5" FontWeight="Bold" Foreground="#A78BFA" VerticalAlignment="Center" />
+                                <Button DockPanel.Dock="Right" Content="➕ Add Extra Scan Folder..." Click="OnAddWeightScanDirClick" />
+                            </DockPanel>
+
+                            <StackPanel x:Name="WeightsListPanel" />
                         </StackPanel>
                     </ScrollViewer>
 

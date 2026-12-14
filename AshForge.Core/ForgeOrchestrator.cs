@@ -110,6 +110,31 @@ public sealed class ForgeOrchestrator : IDisposable
         return dict;
     }
 
+    public Task<HavenConnectionStatus> ProbeHavenAsync(CancellationToken ct = default)
+    {
+        var st = Installer.LoadState();
+        return WeightsBridge.ProbeHavenAsync(st.HavenModelsDir, st.HavenServerUrl, _healthHttp, ct);
+    }
+
+    public IReadOnlyList<ForgedWeightArtifact> ScanForgedWeights(string? extraDir = null)
+    {
+        var st = Installer.LoadState();
+        string havenDir = !string.IsNullOrWhiteSpace(st.HavenModelsDir) ? st.HavenModelsDir : WeightsBridge.GetDefaultHavenModelsDir();
+        var extras = new List<string>(st.ExtraWeightScanDirs ?? []);
+        if (!string.IsNullOrWhiteSpace(extraDir) && Directory.Exists(extraDir))
+            extras.Add(Path.GetFullPath(extraDir));
+        return WeightsBridge.ScanForgedWeights(Installer.WorkspacesDir, havenDir, extras);
+    }
+
+    public WeightDeployResult DeployWeightToHaven(string sourcePath, string? modalityOverride = null, string? havenDirOverride = null)
+    {
+        var st = Installer.LoadState();
+        string havenDir = !string.IsNullOrWhiteSpace(havenDirOverride)
+            ? Path.GetFullPath(havenDirOverride.Trim())
+            : (!string.IsNullOrWhiteSpace(st.HavenModelsDir) ? st.HavenModelsDir : WeightsBridge.GetDefaultHavenModelsDir());
+        return WeightsBridge.DeployToHaven(sourcePath, havenDir, modalityOverride);
+    }
+
     public ForgeAppDefinition? FindApp(string appId) =>
         Manifests.Current.Apps.FirstOrDefault(a => a.Id.Equals(appId?.Trim(), StringComparison.OrdinalIgnoreCase))
         ?? ForgeCatalog.FindById(appId ?? "");

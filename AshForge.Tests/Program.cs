@@ -33,6 +33,9 @@ public static class TestRunner
             RunTest("BuilderGuidesParsingSanitizationAndEmbeddedDefault", () => TestBuilderGuidesAsync(tempRoot).GetAwaiter().GetResult());
             RunTest("HardwareAdvisorAndTrackReadinessEvaluation", () => TestHardwareAdvisor(tempRoot));
             RunTest("GuideChecklistProgressPersistenceAndApiEndpoints", () => TestGuideProgressAndApiAsync(tempRoot).GetAwaiter().GetResult());
+            RunTest("WeightsBridgeGgufAndSafeTensorsZeroCopyHeaderInspection", () => TestWeightsHeaderInspection(tempRoot));
+            RunTest("WeightsBridgeSha256DeployToHavenAndTraversalGuard", () => TestWeightsDeployToHaven(tempRoot));
+            RunTest("WeightsBridgeRestApiEndpointsAndConfigPersistence", () => TestWeightsApiServerAsync(tempRoot).GetAwaiter().GetResult());
         }
         finally
         {
@@ -261,7 +264,7 @@ public static class TestRunner
           "catalogUrl": "https://ash-forge.com/catalog.json",
           "orchestrator": {
             "repo": "ash-forge/ash-forge",
-            "latestVersion": "v1.2.0",
+            "latestVersion": "v9.9.0",
             "notes": "Self-update test release"
           },
           "apps": [
@@ -329,8 +332,8 @@ public static class TestRunner
         Assert(orch.FindApp("musical-forge") != null && orch.FindApp("../evil") == null, "Sanitization failed");
 
         var selfUpd = await orch.GetSelfUpdateStatusAsync(forceRefresh: true);
-        Assert(selfUpd.UpdateAvailable && selfUpd.LatestVersion == "v1.2.0",
-            $"Expected orchestrator self-update to v1.2.0, got avail={selfUpd.UpdateAvailable} latest={selfUpd.LatestVersion}");
+        Assert(selfUpd.UpdateAvailable && selfUpd.LatestVersion == "v9.9.0",
+            $"Expected orchestrator self-update to v9.9.0, got avail={selfUpd.UpdateAvailable} latest={selfUpd.LatestVersion}");
     }
 
     private static async Task TestBuilderGuidesAsync(string tempRoot)
@@ -466,6 +469,133 @@ public static class TestRunner
             JsonSerializer.Serialize(new { track_id = "vocal-forge" }), Encoding.UTF8, "application/json"));
         resetResp.EnsureSuccessStatusCode();
         Assert(!orch.Installer.GetCompletedGuideSteps().ContainsKey("vocal-forge"), "Guide reset failed");
+    }
+
+    private static void TestWeightsHeaderInspection(string tempRoot)
+    {
+        string dir = Path.Combine(tempRoot, "weights_hdr");
+        Directory.CreateDirectory(dir);
+
+        // 1. Valid synthetic GGUF v3 voice checkpoint with general.architecture = "haven_voice"
+        string ggufPath = Path.Combine(dir, "daniel_q8_0.gguf");
+        WriteSyntheticGgufV3(ggufPath, tensorCount: 42, arch: "haven_voice");
+        var g = WeightsBridge.InspectFile(ggufPath);
+        Assert(g.HeaderValid && g.Format == "GGUF v3", $"GGUF parse failed: {g.HeaderSummary}");
+        Assert(g.TensorCount == 42 && g.ArchitectureHint == "haven_voice", $"GGUF metadata mismatch: {g.TensorCount}/{g.ArchitectureHint}");
+        Assert(g.Modality == "voice", $"Expected voice modality, got {g.Modality}");
+
+        // 2. Valid synthetic SafeTensors LoRA file
+        string loraPath = Path.Combine(dir, "cyberpunk_style.safetensors");
+        WriteSyntheticSafeTensors(loraPath,
+            """{"__metadata__":{"ss_network_module":"networks.lora"},"unet.down.lora_down.weight":{"dtype":"F16","shape":[16,128],"data_offsets":[0,8]}}""");
+        var l = WeightsBridge.InspectFile(loraPath);
+        Assert(l.HeaderValid && l.TensorCount == 1 && l.Modality == "lora", $"LoRA SafeTensors parse failed: {l.HeaderSummary} / {l.Modality}");
+
+        // 3. Corrupted GGUF magic must report HeaderValid = false
+        string badGguf = Path.Combine(dir, "corrupt.gguf");
+        File.WriteAllBytes(badGguf, Encoding.ASCII.GetBytes("NOPE_NOT_A_GGUF_FILE_AT_ALL_0000"));
+        var bad = WeightsBridge.InspectFile(badGguf);
+        Assert(!bad.HeaderValid, "Corrupt GGUF was wrongly marked valid");
+    }
+
+    private static void TestWeightsDeployToHaven(string tempRoot)
+    {
+        string srcDir = Path.Combine(tempRoot, "weights_src");
+        string havenDir = Path.Combine(tempRoot, "haven_models_mock");
+        Directory.CreateDirectory(srcDir);
+
+        string ggufPath = Path.Combine(srcDir, "my_voice_q8_0.gguf");
+        WriteSyntheticGgufV3(ggufPath, tensorCount: 12, arch: "haven_voice");
+
+        var res = WeightsBridge.DeployToHaven(ggufPath, havenDir);
+        Assert(res.Success, $"Deploy failed: {res.Message}");
+        Assert(res.Modality == "voice", $"Expected voice modality, got {res.Modality}");
+        Assert(res.TargetPath.EndsWith(Path.Combine("voices", "my_voice_q8_0.gguf"), StringComparison.OrdinalIgnoreCase), $"Wrong Haven subfolder: {res.TargetPath}");
+        Assert(File.Exists(res.TargetPath) && File.Exists(res.TargetPath + ".ashforge.json"), "Deployed weight or provenance sidecar missing");
+        Assert(ForgeInstaller.ComputeFileSha256(res.TargetPath) == res.Sha256, "SHA-256 mismatch on deployed file");
+
+        // Re-inspecting shows DeployedInHaven = true
+        var after = WeightsBridge.InspectFile(ggufPath, havenDir);
+        Assert(after.DeployedInHaven, "Expected DeployedInHaven=true after deploy");
+
+        // Corrupt GGUF must be refused
+        string badGguf = Path.Combine(srcDir, "broken.gguf");
+        File.WriteAllBytes(badGguf, Encoding.ASCII.GetBytes("BADDATA12345678901234567890"));
+        var badRes = WeightsBridge.DeployToHaven(badGguf, havenDir);
+        Assert(!badRes.Success, "Corrupt weight file should not deploy");
+
+        // Filename traversal guard
+        bool blocked = false;
+        try { WeightsBridge.SanitizeWeightFileName("../../evil.gguf"); }
+        catch (InvalidDataException) { blocked = true; }
+        Assert(blocked, "Weight filename traversal was not blocked");
+    }
+
+    private static async Task TestWeightsApiServerAsync(string tempRoot)
+    {
+        string root = Path.Combine(tempRoot, "weights_api_root");
+        string havenDir = Path.Combine(tempRoot, "haven_api_models");
+        using var orch = new ForgeOrchestrator(root, new OfflineStubHandler(), customCatalogHandler: new OfflineStubHandler());
+
+        // Place a forged LoRA inside AshForge's vocal/lora workspace
+        string loraWs = Path.Combine(orch.Installer.WorkspacesDir, "lora-forge");
+        Directory.CreateDirectory(loraWs);
+        string loraFile = Path.Combine(loraWs, "starter_style.safetensors");
+        WriteSyntheticSafeTensors(loraFile,
+            """{"__metadata__":{"ss_network_module":"networks.lora"},"block.lora_up.weight":{"dtype":"F16","shape":[8,8],"data_offsets":[0,8]}}""");
+
+        await using var server = new AshForgeApiServer(orch, "127.0.0.1", 0);
+        server.Start();
+        using var http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{server.Port}") };
+
+        // Configure custom Haven models dir
+        using var cfgResp = await http.PostAsync("/api/haven/config", new StringContent(
+            JsonSerializer.Serialize(new { models_dir = havenDir, server_url = "http://127.0.0.1:19999" }),
+            Encoding.UTF8, "application/json"));
+        cfgResp.EnsureSuccessStatusCode();
+
+        // Scan weights via GET /api/weights
+        using var wDoc = JsonDocument.Parse(await http.GetStringAsync("/api/weights"));
+        Assert(wDoc.RootElement.GetProperty("ok").GetBoolean(), "/api/weights ok=false");
+        Assert(wDoc.RootElement.GetProperty("weights").GetArrayLength() == 1, "Expected 1 forged weight discovered");
+
+        // Deploy via POST /api/weights/deploy
+        using var depResp = await http.PostAsync("/api/weights/deploy", new StringContent(
+            JsonSerializer.Serialize(new { file_path = loraFile }), Encoding.UTF8, "application/json"));
+        depResp.EnsureSuccessStatusCode();
+
+        // Verify Haven status now counts 1 deployed LoRA
+        using var hDoc = JsonDocument.Parse(await http.GetStringAsync("/api/haven/status"));
+        int loraCount = hDoc.RootElement.GetProperty("haven").GetProperty("DeployedCountsByModality").GetProperty("lora").GetInt32();
+        Assert(loraCount == 1, $"Expected 1 deployed LoRA in Haven, got {loraCount}");
+    }
+
+    private static void WriteSyntheticGgufV3(string path, ulong tensorCount, string arch)
+    {
+        using var fs = File.Create(path);
+        using var bw = new BinaryWriter(fs, Encoding.UTF8);
+        bw.Write(Encoding.ASCII.GetBytes("GGUF"));
+        bw.Write((uint)3);
+        bw.Write(tensorCount);
+        bw.Write((ulong)1); // 1 KV pair
+        byte[] keyBytes = Encoding.UTF8.GetBytes("general.architecture");
+        bw.Write((ulong)keyBytes.Length);
+        bw.Write(keyBytes);
+        bw.Write((uint)8); // GGUF_TYPE_STRING
+        byte[] valBytes = Encoding.UTF8.GetBytes(arch);
+        bw.Write((ulong)valBytes.Length);
+        bw.Write(valBytes);
+        bw.Write(new byte[32]);
+    }
+
+    private static void WriteSyntheticSafeTensors(string path, string headerJson)
+    {
+        byte[] jsonBytes = Encoding.UTF8.GetBytes(headerJson);
+        using var fs = File.Create(path);
+        using var bw = new BinaryWriter(fs);
+        bw.Write((ulong)jsonBytes.Length);
+        bw.Write(jsonBytes);
+        bw.Write(new byte[16]); // dummy tensor payload
     }
 
     private static void CreateSimpleZip(string zipPath, params (string EntryName, string Content)[] files)

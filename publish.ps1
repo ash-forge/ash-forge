@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-AshForge-Commercial
 
 param(
-    [string]$Version = "1.1.0",
+    [string]$Version = "1.2.0",
     [string]$OutDir = "$PSScriptRoot\dist",
     [switch]$SkipInstaller
 )
@@ -36,7 +36,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 foreach ($d in @($winDir, $linDir)) {
     Get-ChildItem $d -Include "*.pdb","*.deps.json","*.runtimeconfig.json" -Recurse | Remove-Item -Force -ErrorAction SilentlyContinue
-    foreach ($doc in @("catalog.json", "guides.json", "README.md", "LICENSE", "NOTICE", "COMMERCIAL_LICENSE.md", "RESELL_COMMERCIAL_LICENSE.md", "SECURITY.md")) {
+    foreach ($doc in @("catalog.json", "guides.json", "ROADMAP.md", "README.md", "LICENSE", "NOTICE", "COMMERCIAL_LICENSE.md", "RESELL_COMMERCIAL_LICENSE.md", "SECURITY.md")) {
         $src = Join-Path $PSScriptRoot $doc
         if (Test-Path $src) { Copy-Item $src $d -Force }
     }

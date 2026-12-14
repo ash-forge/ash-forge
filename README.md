@@ -11,6 +11,7 @@ Ash Forge makes building your first custom AI model and portable weights (`.safe
 - **Start Here Interactive Guide (Desktop + Web Hub)**: Pick what you want to build (*Voice Model*, *Style/Character LoRA*, *From-Scratch Image Model*, or *Custom LLM*), see the exact data recipe and Safe Starter preset, check off 5 persistent steps from zero to weights, and avoid common beginner training traps.
 - **Local PC Readiness Doctor (`ash-forge doctor`)**: Automatically probes CPU SIMD (AVX2/AVX-512/NEON), RAM, GPU/VRAM, and workspace disk space in ~100ms to tell you in plain English what runs locally vs. when to emit a 1-click Cloud GPU/TPU bundle.
 - **Plain-English Models & Weights 101 Glossary**: Demystifies *Weights*, *Datasets*, *Steps/Epochs*, *Loss*, *Checkpoints*, *Quantization*, and *`.safetensors` vs `.gguf`*.
+- **Forged Weights Vault & 1-Click Send to Haven (`ash-forge weights` / `ash-forge deploy`)**: Zero-copy parses `.gguf` (v2/v3) & `.safetensors` headers, auto-detects modality (`voice` / `diffusion` / `lora` / `llm` / `music` / `video`), probes local Haven Server (`:18799`), and deploys weights with SHA-256 verification and `.ashforge.json` provenance sidecars straight into `%USERPROFILE%\HavenSuite\models`.
 - **Open, GitHub-Auditable `guides.json`**: Syncs exclusively from [`github.com/ash-forge/ash-forge/blob/main/guides.json`](https://github.com/ash-forge/ash-forge/blob/main/guides.json) with full offline embedded fallback.
 
 ## Live GitHub-Auditable `catalog.json` Manifest Architecture
@@ -38,7 +39,7 @@ See [**ROADMAP.md**](ROADMAP.md) for the full Musical Forge, Video Forge, and v1
 
 ## Install
 
-- **Windows Desktop Installer (Recommended)**: Download `AshForge-Setup-v1.1.0-win-x64.exe` from [GitHub Releases](https://github.com/ash-forge/ash-forge/releases/latest) (zero `.NET` or Python required).
+- **Windows Desktop Installer (Recommended)**: Download `AshForge-Setup-v1.2.0-win-x64.exe` from [GitHub Releases](https://github.com/ash-forge/ash-forge/releases/latest) (zero `.NET` or Python required).
 - **Windows 1-Line PowerShell Installer (SHA-256 Verified)**:
   ```powershell
   irm https://raw.githubusercontent.com/ash-forge/ash-forge/main/scripts/install.ps1 | iex
@@ -53,6 +54,8 @@ See [**ROADMAP.md**](ROADMAP.md) for the full Musical Forge, Video Forge, and v1
 ```bash
 ash-forge doctor                                 # Check PC readiness across all 4 model-building tracks
 ash-forge guide [vocal-forge|lora-forge|...]     # Step-by-step first-time model builder playbook
+ash-forge weights [--dir <folder>]               # Zero-copy inspect forged .gguf / .safetensors weights
+ash-forge deploy my_voice_q8_0.gguf              # SHA-256 verified deploy straight into HavenSuite\models
 ash-forge manifest --refresh                     # Inspect live remote catalog.json
 ash-forge check-updates                          # Refresh catalog.json & all GitHub Releases
 ash-forge install vocal-forge                    # Download, SHA-256 verify, and install

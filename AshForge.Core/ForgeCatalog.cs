@@ -11,7 +11,7 @@ namespace AshForge.Core;
 /// </summary>
 public static class ForgeCatalog
 {
-    public const string OrchestratorVersion = "1.1.0";
+    public const string OrchestratorVersion = "1.2.0";
     public const string OrchestratorRepo = "ash-forge/ash-forge";
 
     public static IReadOnlyList<ForgeAppDefinition> DefaultApps { get; } =

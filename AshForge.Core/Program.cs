@@ -32,6 +32,8 @@ public static class Program
                 "manifest" => await RunManifestAsync(orch, HasFlag(rest, "--refresh")),
                 "doctor" or "hardware" => await RunDoctorAsync(orch, HasFlag(rest, "--json")),
                 "guide" or "guides" or "learn" => await RunGuideAsync(orch, rest),
+                "weights" or "vault" => await RunWeightsAsync(orch, rest),
+                "deploy" or "send-to-haven" => RunDeploy(orch, rest),
                 "check-updates" => await RunStatusAsync(orch, refresh: true, json: HasFlag(rest, "--json")),
                 "install" or "update" => await RunInstallAsync(orch, rest),
                 "update-all" => await RunUpdateAllAsync(orch),
@@ -160,6 +162,54 @@ public static class Program
         Console.WriteLine($"\nWHERE TO RUN IT:\n  {track.WhereToRun}");
         Console.WriteLine($"\nNEXT COMMAND:\n  ash-forge install {track.StudioId} && ash-forge launch {track.StudioId}");
         return 0;
+    }
+
+    private static async Task<int> RunWeightsAsync(ForgeOrchestrator orch, string[] args)
+    {
+        string? extraDir = GetOpt(args, "--dir");
+        bool json = HasFlag(args, "--json");
+        var haven = await orch.ProbeHavenAsync();
+        var weights = orch.ScanForgedWeights(extraDir);
+
+        if (json)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new { haven, weights }, PrettyJson));
+            return 0;
+        }
+
+        Console.WriteLine($"Ash Forge Weights Vault & Haven Bridge (v{ForgeCatalog.OrchestratorVersion})");
+        Console.WriteLine($"Haven Status : {haven.StatusSummary}");
+        Console.WriteLine(new string('=', 96));
+        if (weights.Count == 0)
+        {
+            Console.WriteLine($"No .gguf or .safetensors weights discovered yet in {orch.Installer.WorkspacesDir}.");
+            Console.WriteLine("Tip: Pass '--dir <folder>' to inspect weights anywhere, or 'ash-forge deploy <file>' to send directly to Haven.");
+            return 0;
+        }
+        Console.WriteLine($"{"FILE",-32} {"MODALITY",-10} {"SIZE",-10} {"STATUS",-10} {"HEADER SUMMARY"}");
+        Console.WriteLine(new string('-', 96));
+        foreach (var w in weights)
+        {
+            string sz = w.SizeBytes >= 1024 * 1024 * 1024
+                ? $"{w.SizeBytes / (1024.0 * 1024.0 * 1024.0):F2} GB"
+                : $"{w.SizeBytes / (1024.0 * 1024.0):F1} MB";
+            string st = w.DeployedInHaven ? "in-haven" : (w.HeaderValid ? "ready" : "invalid");
+            Console.WriteLine($"{w.FileName,-32} {w.Modality,-10} {sz,-10} {st,-10} {w.HeaderSummary}");
+        }
+        return 0;
+    }
+
+    private static int RunDeploy(ForgeOrchestrator orch, string[] args)
+    {
+        string? filePath = args.FirstOrDefault(a => !a.StartsWith('-'));
+        if (string.IsNullOrWhiteSpace(filePath))
+        {
+            Console.Error.WriteLine("Usage: ash-forge deploy <weight-file.gguf|safetensors> [--type voice|lora|diffusion|llm|music|video] [--haven-dir <path>]");
+            return 2;
+        }
+        var res = orch.DeployWeightToHaven(filePath, GetOpt(args, "--type"), GetOpt(args, "--haven-dir"));
+        Console.WriteLine(res.Message);
+        return res.Success ? 0 : 1;
     }
 
     private static async Task<int> RunStatusAsync(ForgeOrchestrator orch, bool refresh, bool json)
@@ -321,6 +371,8 @@ Copyright (C) 2026 Daniel Elliott / Barrer Software (AGPLv3 OR Commercial)
 Commands:
   ash-forge doctor [--json]                                    Check PC hardware readiness for building models locally
   ash-forge guide [studio-id] [--refresh] [--json]             Interactive first-time builder playbook (steps, recipes & tips)
+  ash-forge weights [--dir <folder>] [--json]                  Inspect forged .gguf / .safetensors weights & Haven status
+  ash-forge deploy <weight-file> [--type voice|lora|diffusion|llm]  SHA-256 verified deploy straight into HavenSuite\models
   ash-forge status [--refresh] [--json] [--catalog <url|file>] List all studios, versions & updates
   ash-forge manifest [--refresh]                               Print active remote/cached catalog.json manifest
   ash-forge check-updates                                      Refresh catalog.json & GitHub Releases across all studios
