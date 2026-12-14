@@ -107,7 +107,7 @@
       "githubRepo": "ash-forge/mind-forge",
       "license": "MIT",
       "status": "available",
-      "latestVersionHint": "v2.0.0",
+      "latestVersionHint": "v2.1.0",
       "desktopExeWindows": "MindForge.exe",
       "webExeWindows": "mind-forge.exe",
       "webExeLinux": "mind-forge",
