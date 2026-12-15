@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "updatedAtUtc": "2026-12-14T21:25:00Z",
+  "updatedAtUtc": "2026-12-15T21:08:00Z",
   "catalogUrl": "https://github.com/ash-forge/ash-forge/blob/main/catalog.json",
   "orchestrator": {
     "repo": "ash-forge/ash-forge",
@@ -32,7 +32,7 @@
       "githubRepo": "ash-forge/vocal-forge",
       "license": "AGPLv3 / Commercial",
       "status": "available",
-      "latestVersionHint": "v0.3.0",
+      "latestVersionHint": "v0.3.1",
       "desktopExeWindows": "VocalForge.exe",
       "webExeWindows": "vocal-forge.exe",
       "webExeLinux": "vocal-forge",

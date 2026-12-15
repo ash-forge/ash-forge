@@ -11,7 +11,7 @@ Ash Forge is organized into **6 zero-NuGet `.NET 10` Model Creation Studios**, a
 | Studio | Version | Focus | Output Weights |
 |---|---|---|---|
 | **Ash Forge Hub** | `v1.1.0` | Unified Orchestrator, First-Time Builder Playbooks (`guides.json`), Hardware Readiness Doctor (`ash-forge doctor`) & SHA-256 Update Manager | Manages all Forge studios |
-| **Vocal Forge** | `v0.3.0` | From-Scratch Voice Models (mic capture, `.wav`/`.m4a`/`.mp3`/`.flac`, Musical Vocal Range Profiler, Acoustic DiT + `HavenNeuralVocoder`) | `HavenVoiceBundle` `.safetensors` & GGUF v3 (`Q8_0` / `BF16`) |
+| **Vocal Forge** | `v0.3.1` | From-Scratch Voice Models (mic capture, `.wav`/`.m4a`/`.mp3`/`.flac`, Musical Vocal Range Profiler, Dataset Clip & Transcript Review Studio, Deep Zero-NaN Model Verifier, Acoustic DiT + `HavenNeuralVocoder`) | `HavenVoiceBundle` `.safetensors` & GGUF v3 (`Q8_0` / `BF16`) |
 | **Diffusion Forge** | `v0.5.0` | From-Scratch Clean-Room Image Models (`KL-VAE`, Text Transformer, `Rectified Flow DiT`, `.dflat` FP16 cache, CUDA / Vulkan / AVX2) | `HavenBundle` `.safetensors` & GGUF v3 |
 | **LoRA Forge** | `v0.4.4` | Universal Image & Video LoRAs (`SD 1.5`, `SDXL`, `Pony`, `FLUX.1`, `Wan 2.1/2.2`, `LTX-2`, perceptual dedup + WD14/Vision captioning) | Kohya `.safetensors` (20–150 MB) |
 | **Mind Forge** | `v2.1.0` | LLM & Universal Weights Foundry *(formerly ModelStudio IDE)* — 400 GB zero-copy `MemoryMappedFile` tensor inspector, SLERP merging, quantization & Jinja2 chat templates | Custom GGUF / SafeTensors LLM weights |
