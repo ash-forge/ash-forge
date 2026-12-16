@@ -17,6 +17,7 @@ Ash Forge is organized into **6 zero-NuGet `.NET 10` Model Creation Studios**, a
 | **Mind Forge** | `v2.1.0` | LLM & Universal Weights Foundry *(formerly ModelStudio IDE)* — 400 GB zero-copy `MemoryMappedFile` tensor inspector, SLERP merging, quantization & Jinja2 chat templates | Custom GGUF / SafeTensors LLM weights |
 | **Musical Forge** | `v0.3.0` | From-Scratch Music, Stems & Human Biomechanics Studio (zero-`ffmpeg` WinMF MP3/M4A + FFT spectral hygiene, beat-locked song slicing, HPSS stem curation, Fast Griffin-Lim 48 kHz Stereo Mel Vocoder, Heun ODE seamless loop audition) | `HavenMusicBundle` `.safetensors` & GGUF v3 (`Q8_0` / `F16` / `F32`) |
 | **Video Forge** | `v0.1.0` | From-Scratch Video, Motion & Temporal DiT Studio (zero-`ffmpeg` WinMF MP4/MOV + `ffmpeg`, auto scene-cut splitting, 2D optical-flow motion & static-clip guardrails, 25× 3D Causal VAE FP16 `.vflat` caches, SIMD Temporal Flow DiT + CUDA/TPU kernels) | `HavenVideoBundle` `.safetensors` & GGUF v3 (`Q8_0` / `F16` / `F32`) |
+| **Data Forge** | `v0.1.0` | Universal Sovereign Dataset & Synthetic Data Foundry (JSONL/CSV/MD/Code ingest, SHA-256 + 64-bit SimHash near-dedup, Luhn/regex PII & API-key scrubbing, local `haven.cpp` synthetic Q&A/DPO generator, multi-modal folder auditor & 1-click Cross-Forge router) | Clean ChatML / ShareGPT / Alpaca / DPO `.jsonl` & POSIX `.tar` shards |
 
 ---
 

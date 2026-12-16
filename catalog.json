@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "updatedAtUtc": "2026-12-16T22:55:00Z",
+  "updatedAtUtc": "2026-12-16T23:12:00Z",
   "catalogUrl": "https://github.com/ash-forge/ash-forge/blob/main/catalog.json",
   "orchestrator": {
     "repo": "ash-forge/ash-forge",
@@ -170,6 +170,31 @@
       "linuxAssetPatterns": ["VideoForge-*-linux-x64.zip", "*linux-x64*.zip"],
       "websiteUrl": "https://ash-forge.com/#studios",
       "tags": ["3D Causal .vflat FP16", "Temporal DiT", "GGUF v3 Q8_0", "WPF + Web UI", "Zero-NuGet .NET 10"]
+    },
+    {
+      "id": "data-forge",
+      "name": "Data Forge",
+      "tagline": "Universal Sovereign Dataset & Synthetic Data Foundry",
+      "description": "Zero-NuGet .NET 10 dataset curation, hygiene & synthetic data foundry feeding every Ash Forge studio. Ingest JSONL (ChatML/ShareGPT/Alpaca/DPO), CSV, Markdown & code, run exact SHA-256 + 64-bit SimHash near-dedup, Luhn/regex PII & API-key scrubbing, Shannon entropy spam filtering, local LLM synthetic Q&A/DPO generation (haven.cpp :11436 + offline fallback), multi-modal folder auditing, and 1-click ChatML/DPO/POSIX .tar handoff.",
+      "category": "Dataset & Synthetic Foundry",
+      "icon": "🗄️",
+      "accentHex": "#14B8A6",
+      "githubRepo": "ash-forge/data-forge",
+      "license": "AGPLv3 / Commercial",
+      "status": "available",
+      "latestVersionHint": "v0.1.0",
+      "desktopExeWindows": "DataForge.exe",
+      "webExeWindows": "data-forge.exe",
+      "webExeLinux": "data-forge",
+      "webServeArgsTemplate": "serve --host {host} --port {port} --workspace \"{workspace}\"",
+      "defaultWebPort": 18970,
+      "healthPath": "/api/health",
+      "supportsDesktop": true,
+      "supportsWeb": true,
+      "windowsAssetPatterns": ["DataForge-*-win-x64.zip", "*win-x64*.zip"],
+      "linuxAssetPatterns": ["DataForge-*-linux-x64.zip", "*linux-x64*.zip"],
+      "websiteUrl": "https://ash-forge.com/#studios",
+      "tags": ["SimHash64 + PII Scrub", "Local Synthetic Q&A/DPO", "Cross-Forge Router", "WPF + Web UI", "Zero-NuGet .NET 10"]
     }
   ]
 }
