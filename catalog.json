@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "updatedAtUtc": "2026-12-16T22:35:00Z",
+  "updatedAtUtc": "2026-12-16T22:55:00Z",
   "catalogUrl": "https://github.com/ash-forge/ash-forge/blob/main/catalog.json",
   "orchestrator": {
     "repo": "ash-forge/ash-forge",
@@ -150,14 +150,14 @@
       "id": "video-forge",
       "name": "Video Forge",
       "tagline": "From-Scratch Video, Motion & Temporal DiT Studio",
-      "description": "Roadmap studio: zero-NuGet .NET 10 video model creation foundry. Auto-cut clips with motion scoring, pre-encode 3D Causal VAE latents (.vflat FP16), train progressive Temporal Rectified Flow DiTs on CUDA / Vulkan / Cloud TPU, and export portable HavenVideoBundle .safetensors & GGUF v3.",
+      "description": "Zero-NuGet .NET 10 video model creation foundry. Import .mp4/.mov/.mkv/.webm/.avi/.gif natively (zero-ffmpeg Windows Media Foundation + ffmpeg), auto-split scene cuts with 2D optical-flow motion scoring & static-clip guardrails, pre-encode 25x compressed 3D Causal VAE FP16 latents (.vflat), train SIMD Temporal Rectified Flow DiTs or emit CUDA/Cloud TPU kernels, audition via Heun ODE with animated GIF/AVI/MP4 playback, and export HavenVideoBundle .safetensors & GGUF v3 (Q8_0/F16/F32).",
       "category": "Video & Motion Foundry",
       "icon": "🎬",
       "accentHex": "#FB7185",
       "githubRepo": "ash-forge/video-forge",
       "license": "AGPLv3 / Commercial",
-      "status": "coming-soon",
-      "latestVersionHint": null,
+      "status": "available",
+      "latestVersionHint": "v0.1.0",
       "desktopExeWindows": "VideoForge.exe",
       "webExeWindows": "video-forge.exe",
       "webExeLinux": "video-forge",
@@ -168,8 +168,8 @@
       "supportsWeb": true,
       "windowsAssetPatterns": ["VideoForge-*-win-x64.zip", "*win-x64*.zip"],
       "linuxAssetPatterns": ["VideoForge-*-linux-x64.zip", "*linux-x64*.zip"],
-      "websiteUrl": "https://ash-forge.com/#roadmap",
-      "tags": ["Roadmap", "3D Causal VAE", "Temporal DiT", "GGUF v3"]
+      "websiteUrl": "https://ash-forge.com/#studios",
+      "tags": ["3D Causal .vflat FP16", "Temporal DiT", "GGUF v3 Q8_0", "WPF + Web UI", "Zero-NuGet .NET 10"]
     }
   ]
 }
