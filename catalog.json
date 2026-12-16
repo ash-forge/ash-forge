@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "updatedAtUtc": "2026-12-15T21:08:00Z",
+  "updatedAtUtc": "2026-12-16T18:42:00Z",
   "catalogUrl": "https://github.com/ash-forge/ash-forge/blob/main/catalog.json",
   "orchestrator": {
     "repo": "ash-forge/ash-forge",
@@ -124,15 +124,15 @@
     {
       "id": "musical-forge",
       "name": "Musical Forge",
-      "tagline": "From-Scratch Music, Stems & Instrumental Studio",
-      "description": "Roadmap studio: zero-NuGet .NET 10 music model foundry. Curate stereo 48 kHz tracks & stems with auto BPM/key detection, train stereo Neural Audio Codecs & Music Flow DiTs on CPU SIMD or CUDA/Cloud TPU, verify seamless loops, and export HavenMusicBundle .safetensors & GGUF v3.",
+      "tagline": "From-Scratch Music, Stems & Biomechanics Studio",
+      "description": "Zero-NuGet .NET 10 music model creation studio. Curate 48 kHz stereo tracks & stems with auto BPM/Camelot key & visual spectrogram lab, enforce 2-Hand/2-Foot Human Biomechanics, train SIMD Rectified Flow DiTs or emit CUDA/Cloud TPU kernels with POSIX .tar shards, audition Heun ODE loops with click-free seam verification, and export HavenMusicBundle .safetensors & GGUF v3 (Q8_0/F16/F32).",
       "category": "Music & Audio Foundry",
       "icon": "🎵",
       "accentHex": "#EC4899",
       "githubRepo": "ash-forge/musical-forge",
       "license": "AGPLv3 / Commercial",
-      "status": "coming-soon",
-      "latestVersionHint": null,
+      "status": "available",
+      "latestVersionHint": "v0.2.0",
       "desktopExeWindows": "MusicalForge.exe",
       "webExeWindows": "musical-forge.exe",
       "webExeLinux": "musical-forge",
@@ -143,8 +143,8 @@
       "supportsWeb": true,
       "windowsAssetPatterns": ["MusicalForge-*-win-x64.zip", "*win-x64*.zip"],
       "linuxAssetPatterns": ["MusicalForge-*-linux-x64.zip", "*linux-x64*.zip"],
-      "websiteUrl": "https://ash-forge.com/#roadmap",
-      "tags": ["Roadmap", "48 kHz Stereo & Stems", "Music DiT", "GGUF v3"]
+      "websiteUrl": "https://ash-forge.com/musical-forge/",
+      "tags": ["48 kHz Stereo & Stems", "Human Biomechanics", "GGUF v3 Q8_0", "WPF + Web UI", "Zero-NuGet .NET 10"]
     },
     {
       "id": "video-forge",
