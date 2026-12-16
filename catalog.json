@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "updatedAtUtc": "2026-12-16T23:12:00Z",
+  "updatedAtUtc": "2026-12-16T23:45:00Z",
   "catalogUrl": "https://github.com/ash-forge/ash-forge/blob/main/catalog.json",
   "orchestrator": {
     "repo": "ash-forge/ash-forge",
@@ -195,6 +195,31 @@
       "linuxAssetPatterns": ["DataForge-*-linux-x64.zip", "*linux-x64*.zip"],
       "websiteUrl": "https://ash-forge.com/#studios",
       "tags": ["SimHash64 + PII Scrub", "Local Synthetic Q&A/DPO", "Cross-Forge Router", "WPF + Web UI", "Zero-NuGet .NET 10"]
+    },
+    {
+      "id": "arena-forge",
+      "name": "Arena Forge",
+      "tagline": "Blind A/B Elo Arena, Deterministic Bench & Haven Certifier",
+      "description": "Zero-NuGet .NET 10 evaluation and certification studio for the Ash Forge foundry. Pit models and checkpoints anonymously side-by-side (Text/LLM, Audio, Video, Image) with cryptographic 50/50 slot randomization, Bradley-Terry + Elo leaderboards with ±95% CI, 8-case deterministic LLM benchmarks (TTFT & tok/s), deep Zero-NaN GGUF v3 / SafeTensors / 48 kHz WAV verification, and exportable Haven Certified Markdown/JSON model cards.",
+      "category": "Evaluation & Certification Foundry",
+      "icon": "⚔️",
+      "accentHex": "#EAB308",
+      "githubRepo": "ash-forge/arena-forge",
+      "license": "AGPLv3 / Commercial",
+      "status": "available",
+      "latestVersionHint": "v0.1.0",
+      "desktopExeWindows": "ArenaForge.exe",
+      "webExeWindows": "arena-forge.exe",
+      "webExeLinux": "arena-forge",
+      "webServeArgsTemplate": "serve --host {host} --port {port} --workspace \"{workspace}\"",
+      "defaultWebPort": 18980,
+      "healthPath": "/api/health",
+      "supportsDesktop": true,
+      "supportsWeb": true,
+      "windowsAssetPatterns": ["ArenaForge-*-win-x64.zip", "*win-x64*.zip"],
+      "linuxAssetPatterns": ["ArenaForge-*-linux-x64.zip", "*linux-x64*.zip"],
+      "websiteUrl": "https://ash-forge.com/#studios",
+      "tags": ["Blind A/B Elo + BT", "Deterministic LLM Bench", "Zero-NaN Certifier", "Haven Cert Cards", "Zero-NuGet .NET 10"]
     }
   ]
 }
