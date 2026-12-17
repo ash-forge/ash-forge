@@ -41,10 +41,21 @@
       "healthPath": "/api/health",
       "supportsDesktop": true,
       "supportsWeb": true,
-      "windowsAssetPatterns": ["VocalForge-*-win-x64.zip", "*win-x64*.zip"],
-      "linuxAssetPatterns": ["VocalForge-*-linux-x64.zip", "*linux-x64*.zip"],
-      "websiteUrl": "https://ash-forge.com/#studios",
-      "tags": ["Voice Models", "GGUF v3 Q8_0", "WPF + Web UI", "Zero-NuGet .NET 10"]
+      "windowsAssetPatterns": [
+        "VocalForge-*-win-x64.zip",
+        "*win-x64*.zip"
+      ],
+      "linuxAssetPatterns": [
+        "VocalForge-*-linux-x64.zip",
+        "*linux-x64*.zip"
+      ],
+      "websiteUrl": "https://ash-forge.com/vocal-forge/",
+      "tags": [
+        "Voice Models",
+        "GGUF v3 Q8_0",
+        "WPF + Web UI",
+        "Zero-NuGet .NET 10"
+      ]
     },
     {
       "id": "diffusion-forge",
@@ -66,10 +77,22 @@
       "healthPath": "/health",
       "supportsDesktop": true,
       "supportsWeb": true,
-      "windowsAssetPatterns": ["DiffusionForge-*-win-x64.zip", "*win-x64*.zip"],
-      "linuxAssetPatterns": ["DiffusionForge-*-linux-x64.zip", "*linux-x64*.tar.gz", "*linux-x64*.zip"],
-      "websiteUrl": "https://ash-forge.com/#studios",
-      "tags": ["From-Scratch DiT", "CUDA / Vulkan", "GGUF v3", "Zero-NuGet .NET 10"]
+      "windowsAssetPatterns": [
+        "DiffusionForge-*-win-x64.zip",
+        "*win-x64*.zip"
+      ],
+      "linuxAssetPatterns": [
+        "DiffusionForge-*-linux-x64.zip",
+        "*linux-x64*.tar.gz",
+        "*linux-x64*.zip"
+      ],
+      "websiteUrl": "https://ash-forge.com/diffusion-forge/",
+      "tags": [
+        "From-Scratch DiT",
+        "CUDA / Vulkan",
+        "GGUF v3",
+        "Zero-NuGet .NET 10"
+      ]
     },
     {
       "id": "lora-forge",
@@ -91,10 +114,22 @@
       "healthPath": "/api/health",
       "supportsDesktop": true,
       "supportsWeb": true,
-      "windowsAssetPatterns": ["LoraForge-*-win-x64.zip", "*win-x64*.zip"],
-      "linuxAssetPatterns": ["LoraForge-*-linux-x64.tar.gz", "*linux-x64*.tar.gz", "*linux-x64*.zip"],
-      "websiteUrl": "https://ash-forge.com/#studios",
-      "tags": ["Kohya .safetensors", "Image + Video", "WPF + Web UI", "CUDA / TPU"]
+      "windowsAssetPatterns": [
+        "LoraForge-*-win-x64.zip",
+        "*win-x64*.zip"
+      ],
+      "linuxAssetPatterns": [
+        "LoraForge-*-linux-x64.tar.gz",
+        "*linux-x64*.tar.gz",
+        "*linux-x64*.zip"
+      ],
+      "websiteUrl": "https://ash-forge.com/lora-forge/",
+      "tags": [
+        "Kohya .safetensors",
+        "Image + Video",
+        "WPF + Web UI",
+        "CUDA / TPU"
+      ]
     },
     {
       "id": "mind-forge",
@@ -116,10 +151,25 @@
       "healthPath": "/api/health",
       "supportsDesktop": true,
       "supportsWeb": false,
-      "windowsAssetPatterns": ["MindForge-*-win-x64*.zip", "ModelStudio-IDE-*-win-x64-Portable.zip", "*win-x64*Portable*.zip", "*win-x64*.zip"],
-      "linuxAssetPatterns": ["MindForge-*-linux-x64*.zip", "*linux-x64*.tar.gz", "*linux-x64*.zip"],
-      "websiteUrl": "https://ash-forge.com/#studios",
-      "tags": ["LLM Foundry", "400GB Zero-Copy", "SLERP & Quant", "GGUF / ONNX", "MIT"]
+      "windowsAssetPatterns": [
+        "MindForge-*-win-x64*.zip",
+        "ModelStudio-IDE-*-win-x64-Portable.zip",
+        "*win-x64*Portable*.zip",
+        "*win-x64*.zip"
+      ],
+      "linuxAssetPatterns": [
+        "MindForge-*-linux-x64*.zip",
+        "*linux-x64*.tar.gz",
+        "*linux-x64*.zip"
+      ],
+      "websiteUrl": "https://ash-forge.com/mind-forge/",
+      "tags": [
+        "LLM Foundry",
+        "400GB Zero-Copy",
+        "SLERP & Quant",
+        "GGUF / ONNX",
+        "MIT"
+      ]
     },
     {
       "id": "musical-forge",
@@ -141,10 +191,22 @@
       "healthPath": "/api/health",
       "supportsDesktop": true,
       "supportsWeb": true,
-      "windowsAssetPatterns": ["MusicalForge-*-win-x64.zip", "*win-x64*.zip"],
-      "linuxAssetPatterns": ["MusicalForge-*-linux-x64.zip", "*linux-x64*.zip"],
+      "windowsAssetPatterns": [
+        "MusicalForge-*-win-x64.zip",
+        "*win-x64*.zip"
+      ],
+      "linuxAssetPatterns": [
+        "MusicalForge-*-linux-x64.zip",
+        "*linux-x64*.zip"
+      ],
       "websiteUrl": "https://ash-forge.com/musical-forge/",
-      "tags": ["48 kHz Stereo & Stems", "Human Biomechanics", "GGUF v3 Q8_0", "WPF + Web UI", "Zero-NuGet .NET 10"]
+      "tags": [
+        "48 kHz Stereo & Stems",
+        "Human Biomechanics",
+        "GGUF v3 Q8_0",
+        "WPF + Web UI",
+        "Zero-NuGet .NET 10"
+      ]
     },
     {
       "id": "video-forge",
@@ -166,10 +228,22 @@
       "healthPath": "/api/health",
       "supportsDesktop": true,
       "supportsWeb": true,
-      "windowsAssetPatterns": ["VideoForge-*-win-x64.zip", "*win-x64*.zip"],
-      "linuxAssetPatterns": ["VideoForge-*-linux-x64.zip", "*linux-x64*.zip"],
-      "websiteUrl": "https://ash-forge.com/#studios",
-      "tags": ["3D Causal .vflat FP16", "Temporal DiT", "GGUF v3 Q8_0", "WPF + Web UI", "Zero-NuGet .NET 10"]
+      "windowsAssetPatterns": [
+        "VideoForge-*-win-x64.zip",
+        "*win-x64*.zip"
+      ],
+      "linuxAssetPatterns": [
+        "VideoForge-*-linux-x64.zip",
+        "*linux-x64*.zip"
+      ],
+      "websiteUrl": "https://ash-forge.com/video-forge/",
+      "tags": [
+        "3D Causal .vflat FP16",
+        "Temporal DiT",
+        "GGUF v3 Q8_0",
+        "WPF + Web UI",
+        "Zero-NuGet .NET 10"
+      ]
     },
     {
       "id": "data-forge",
@@ -191,10 +265,22 @@
       "healthPath": "/api/health",
       "supportsDesktop": true,
       "supportsWeb": true,
-      "windowsAssetPatterns": ["DataForge-*-win-x64.zip", "*win-x64*.zip"],
-      "linuxAssetPatterns": ["DataForge-*-linux-x64.zip", "*linux-x64*.zip"],
-      "websiteUrl": "https://ash-forge.com/#studios",
-      "tags": ["SimHash64 + PII Scrub", "Local Synthetic Q&A/DPO", "Cross-Forge Router", "WPF + Web UI", "Zero-NuGet .NET 10"]
+      "windowsAssetPatterns": [
+        "DataForge-*-win-x64.zip",
+        "*win-x64*.zip"
+      ],
+      "linuxAssetPatterns": [
+        "DataForge-*-linux-x64.zip",
+        "*linux-x64*.zip"
+      ],
+      "websiteUrl": "https://ash-forge.com/data-forge/",
+      "tags": [
+        "SimHash64 + PII Scrub",
+        "Local Synthetic Q&A/DPO",
+        "Cross-Forge Router",
+        "WPF + Web UI",
+        "Zero-NuGet .NET 10"
+      ]
     },
     {
       "id": "arena-forge",
@@ -216,10 +302,22 @@
       "healthPath": "/api/health",
       "supportsDesktop": true,
       "supportsWeb": true,
-      "windowsAssetPatterns": ["ArenaForge-*-win-x64.zip", "*win-x64*.zip"],
-      "linuxAssetPatterns": ["ArenaForge-*-linux-x64.zip", "*linux-x64*.zip"],
-      "websiteUrl": "https://ash-forge.com/#studios",
-      "tags": ["Blind A/B Elo + BT", "Deterministic LLM Bench", "Zero-NaN Certifier", "Haven Cert Cards", "Zero-NuGet .NET 10"]
+      "windowsAssetPatterns": [
+        "ArenaForge-*-win-x64.zip",
+        "*win-x64*.zip"
+      ],
+      "linuxAssetPatterns": [
+        "ArenaForge-*-linux-x64.zip",
+        "*linux-x64*.zip"
+      ],
+      "websiteUrl": "https://ash-forge.com/arena-forge/",
+      "tags": [
+        "Blind A/B Elo + BT",
+        "Deterministic LLM Bench",
+        "Zero-NaN Certifier",
+        "Haven Cert Cards",
+        "Zero-NuGet .NET 10"
+      ]
     },
     {
       "id": "mesh-forge",
@@ -241,10 +339,22 @@
       "healthPath": "/api/health",
       "supportsDesktop": true,
       "supportsWeb": true,
-      "windowsAssetPatterns": ["MeshForge-*-win-x64.zip", "*win-x64*.zip"],
-      "linuxAssetPatterns": ["MeshForge-*-linux-x64.zip", "*linux-x64*.zip"],
-      "websiteUrl": "https://ash-forge.com/#studios",
-      "tags": ["3D SDF + Tri-Plane .mflat", "Dual Surface Nets", "GLB / OBJ / STL", "GGUF v3 Q8_0", "Zero-NuGet .NET 10"]
+      "windowsAssetPatterns": [
+        "MeshForge-*-win-x64.zip",
+        "*win-x64*.zip"
+      ],
+      "linuxAssetPatterns": [
+        "MeshForge-*-linux-x64.zip",
+        "*linux-x64*.zip"
+      ],
+      "websiteUrl": "https://ash-forge.com/mesh-forge/",
+      "tags": [
+        "3D SDF + Tri-Plane .mflat",
+        "Dual Surface Nets",
+        "GLB / OBJ / STL",
+        "GGUF v3 Q8_0",
+        "Zero-NuGet .NET 10"
+      ]
     },
     {
       "id": "avatar-forge",
@@ -266,10 +376,22 @@
       "healthPath": "/api/health",
       "supportsDesktop": true,
       "supportsWeb": true,
-      "windowsAssetPatterns": ["AvatarForge-*-win-x64.zip", "*win-x64*.zip"],
-      "linuxAssetPatterns": ["AvatarForge-*-linux-x64.zip", "*linux-x64*.zip"],
-      "websiteUrl": "https://ash-forge.com/#studios",
-      "tags": ["VRM 1.0 + SpringBone", "15-Viseme Lip-Sync", "BVH + Motion Flow DiT", "GGUF v3 Q8_0", "Zero-NuGet .NET 10"]
+      "windowsAssetPatterns": [
+        "AvatarForge-*-win-x64.zip",
+        "*win-x64*.zip"
+      ],
+      "linuxAssetPatterns": [
+        "AvatarForge-*-linux-x64.zip",
+        "*linux-x64*.zip"
+      ],
+      "websiteUrl": "https://ash-forge.com/avatar-forge/",
+      "tags": [
+        "VRM 1.0 + SpringBone",
+        "15-Viseme Lip-Sync",
+        "BVH + Motion Flow DiT",
+        "GGUF v3 Q8_0",
+        "Zero-NuGet .NET 10"
+      ]
     }
   ]
 }
