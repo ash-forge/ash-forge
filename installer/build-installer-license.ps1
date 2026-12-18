@@ -30,7 +30,7 @@ Ash Forge is multi-licensed under THREE licenses:
   2. COMMERCIAL LICENSE - Proprietary / Enterprise / Hosted SaaS
   3. RESELL, MARKETPLACE & OEM COMMERCIAL LICENSE
 
-Commercial & Resell Licensing: ssfdre38@gmail.com
+Commercial & Resell Licensing: sales@barrersoftware.com
 Official Website             : https://ash-forge.com
 Official Repository          : https://github.com/ash-forge/ash-forge
 
